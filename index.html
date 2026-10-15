@@ -1,0 +1,338 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="산안기">
+<title>산안기 연습장</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&family=Black+Han+Sans&display=swap">
+<style>
+/* 레이아웃: 휴대폰 한 손 조작 — 위 탭, 가운데 문제 카드 한 장, 아래 큰 보기 버튼 */
+:root{
+  --bg:#f3f2ee; --surface:#ffffff; --ink:#1d2433; --muted:#667085; --line:#e2e0d8;
+  --accent:#e0a100; --accent-ink:#1d2433; --ok:#1f8a4c; --bad:#c23b2e; --chip:#ebe8de;
+  --display:"Black Han Sans","IBM Plex Sans KR",system-ui,sans-serif;
+  --body:"IBM Plex Sans KR",system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#13161c; --surface:#1c2029; --ink:#e8eaf0; --muted:#98a2b3; --line:#2b313d;
+  --accent:#f2b705; --accent-ink:#13161c; --ok:#4cc38a; --bad:#ff7b6e; --chip:#262b36; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#13161c; --surface:#1c2029; --ink:#e8eaf0; --muted:#98a2b3; --line:#2b313d;
+  --accent:#f2b705; --accent-ink:#13161c; --ok:#4cc38a; --bad:#ff7b6e; --chip:#262b36; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font:15px/1.6 var(--body);margin:0}
+.wrap{max-width:34rem;margin:0 auto;padding-inline:16px;padding-block:14px 40px;display:grid;gap:14px}
+header{display:flex;align-items:center;justify-content:space-between;gap:10px}
+h1{font:28px/1.1 var(--display);margin:0;letter-spacing:.5px}
+h1 .stripe{display:inline-block;width:14px;height:22px;margin-right:8px;vertical-align:-3px;
+  background:repeating-linear-gradient(135deg,var(--accent) 0 5px,var(--ink) 5px 10px);border-radius:2px}
+.sub{color:var(--muted);font-size:13px}
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.tabs button{font:600 14px var(--body);padding:10px 4px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer}
+.tabs button[aria-selected="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font:500 12px var(--body);padding:5px 10px;border-radius:999px;background:var(--chip);color:var(--ink);border:1px solid transparent;cursor:pointer}
+.chip[aria-pressed="true"]{border-color:var(--ink);font-weight:700}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px;display:grid;gap:12px;min-width:0}
+.meta{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:var(--muted)}
+.tag{font-weight:700;color:var(--accent-ink);background:var(--accent);padding:1px 8px;border-radius:4px}
+.q{font-size:17px;font-weight:700;line-height:1.5;text-wrap:pretty;overflow-wrap:anywhere}
+.opts{display:grid;gap:8px}
+.opt{text-align:left;font:500 15px/1.4 var(--body);padding:13px 14px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;display:flex;gap:10px}
+.opt b{color:var(--muted);font-variant-numeric:tabular-nums}
+.opt.right{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,var(--surface))}
+.opt.wrong{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 12%,var(--surface))}
+.opt:disabled{cursor:default}
+.exp{font-size:14px;border-left:3px solid var(--accent);padding:4px 0 4px 12px;color:var(--ink)}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.btn{font:700 15px var(--body);padding:12px 16px;border-radius:10px;border:0;background:var(--ink);color:var(--bg);cursor:pointer;flex:1}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.btn.ok{background:var(--ok);color:#fff}.btn.bad{background:var(--bad);color:#fff}
+.btn:focus-visible,.opt:focus-visible,.chip:focus-visible,.tabs button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.answer{display:grid;gap:4px;font-size:15px}
+.answer li{margin-left:1.1em}
+.steps{display:grid;gap:8px}
+.step{padding:10px 12px;border-radius:8px;background:var(--bg);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.progress{height:6px;background:var(--chip);border-radius:3px;overflow:hidden}
+.progress i{display:block;height:100%;background:var(--accent)}
+table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+th,td{padding:8px 4px;border-bottom:1px solid var(--line);text-align:right}
+th:first-child,td:first-child{text-align:left}
+.note{font-size:12px;color:var(--muted)}
+.done{text-align:center;display:grid;gap:8px;padding:24px 12px}
+.big{font:40px/1 var(--display)}
+@media (prefers-reduced-motion:no-preference){.card{animation:in .18s ease-out}@keyframes in{from{transform:translateY(4px);opacity:.6}to{transform:none;opacity:1}}}
+</style>
+
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div><h1><span class="stripe"></span>산안기 연습장</h1><div class="sub" id="status">산업안전기사 필기·실기 · 기록 불러오는 중</div></div>
+  </header>
+  <nav class="tabs" role="tablist">
+    <button role="tab" id="t-mc" aria-selected="true">필기</button>
+    <button role="tab" id="t-card" aria-selected="false">실기 카드</button>
+    <button role="tab" id="t-calc" aria-selected="false">계산</button>
+    <button role="tab" id="t-stat" aria-selected="false">기록</button>
+  </nav>
+  <div class="chips" id="subjects"></div>
+  <main id="view"></main>
+  <p class="note">개념 연습용으로 만든 문제예요. 법령 수치는 개정될 수 있으니 시험 전 최신 기준으로 확인하세요. 실제 기출은 무료 사이트(comcbt.com)에서 함께 푸세요.</p>
+</div>
+
+<script>
+const SUBJECTS = ["산업재해 예방·안전보건교육","인간공학·위험성 평가","기계·기구·설비","전기설비","화학설비","건설공사"];
+const MC = [
+ {id:"m101",s:0,q:"하인리히의 재해 구성 비율(중상 : 경상 : 무상해 사고)은?",o:["1 : 10 : 30 : 600","1 : 29 : 300","1 : 20 : 200","1 : 30 : 600"],a:1,e:"하인리히 1 : 29 : 300. 1 : 10 : 30 : 600은 버드의 비율(중상·경상·물적손실·무손실 사고)이에요."},
+ {id:"m102",s:0,q:"하인리히 사고예방 대책 5단계 중 2단계는?",o:["안전관리 조직","사실의 발견","분석·평가","시정책의 선정"],a:1,e:"조직 → 사실의 발견 → 분석·평가 → 시정책 선정 → 시정책 적용."},
+ {id:"m103",s:0,q:"도수율(빈도율)의 정의로 옳은 것은?",o:["연근로시간 1,000시간당 근로손실일수","연근로시간 100만 시간당 재해 건수","근로자 1,000명당 연간 재해자 수","근로자 100명당 재해자 수"],a:1,e:"도수율 = 재해건수 ÷ 연근로시간수 × 1,000,000. 1번은 강도율, 3번은 연천인율."},
+ {id:"m104",s:0,q:"도수율이 10일 때 연천인율은? (연 2,400시간 근로 기준)",o:["4","10","24","40"],a:2,e:"연천인율 = 도수율 × 2.4 = 24."},
+ {id:"m105",s:0,q:"안전보건표지 중 '지시표지'의 바탕색은?",o:["빨간색","노란색","파란색","녹색"],a:2,e:"빨강: 금지(·화학물질 경고), 노랑: 경고, 파랑: 지시, 녹색: 안내."},
+ {id:"m106",s:0,q:"무재해 운동의 3원칙이 아닌 것은?",o:["무의 원칙","선취의 원칙","참가의 원칙","확인의 원칙"],a:3,e:"무재해 3원칙: 무(無)의 원칙, 선취(안전제일)의 원칙, 참가의 원칙."},
+ {id:"m201",s:1,q:"신뢰도 0.9인 부품 2개를 병렬로 연결한 시스템의 신뢰도는?",o:["0.81","0.90","0.95","0.99"],a:3,e:"병렬: 1 − (1−0.9)(1−0.9) = 1 − 0.01 = 0.99. 직렬이면 0.9 × 0.9 = 0.81."},
+ {id:"m202",s:1,q:"FTA에서 입력 사상이 모두 발생해야 출력 사상이 발생하는 게이트는?",o:["OR 게이트","AND 게이트","억제 게이트","부정 게이트"],a:1,e:"AND: 모두 일어나야 출력. OR: 하나만 일어나도 출력."},
+ {id:"m203",s:1,q:"스웨인(Swain)의 분류에서 '해야 할 작업을 빠뜨린' 에러는?",o:["생략 에러(Omission)","작위 에러(Commission)","순서 에러(Sequential)","시간 에러(Time)"],a:0,e:"생략: 안 함. 작위(실행): 잘못 함. 순서: 순서 틀림. 시간: 늦거나 빠름. 과잉(불필요한 수행): 하지 말아야 할 일을 함."},
+ {id:"m204",s:1,q:"시각보다 청각적 표시장치가 더 유리한 경우는?",o:["메시지가 길고 복잡할 때","메시지를 나중에 다시 참고해야 할 때","메시지가 짧고 즉각적인 행동이 필요할 때","주변 소음이 매우 심할 때"],a:2,e:"짧고, 단순하고, 즉각 행동이 필요하고, 시간적 사건을 알릴 때는 청각이 유리해요."},
+ {id:"m205",s:1,q:"출입문 높이를 정할 때 적용하는 인체측정 설계 원칙은?",o:["최소치 설계","최대치 설계","평균치 설계","조절식 설계"],a:1,e:"큰 사람도 지나가야 하므로 최대치(상위 백분위) 기준. 조작 버튼까지의 거리 같은 건 최소치."},
+ {id:"m206",s:1,q:"사업장 위험성평가 절차에서 가장 먼저 하는 단계는?",o:["유해·위험요인 파악","위험성 결정","사전준비","감소대책 수립"],a:2,e:"사전준비 → 유해·위험요인 파악 → 위험성 결정 → 감소대책 수립·실행 → 기록·공유."},
+ {id:"m301",s:2,q:"프레스의 방호장치가 아닌 것은?",o:["양수조작식","광전자식","손쳐내기식","권과방지장치"],a:3,e:"권과방지장치는 크레인·승강기의 방호장치예요."},
+ {id:"m302",s:2,q:"연삭숫돌을 교체한 뒤 시운전해야 하는 시간은?",o:["30초 이상","1분 이상","3분 이상","5분 이상"],a:2,e:"작업 시작 전 1분 이상, 숫돌 교체 후 3분 이상 시운전."},
+ {id:"m303",s:2,q:"롤러기 급정지장치 중 '손 조작식'의 조작부 위치는?",o:["밑면에서 0.4~0.6m 이내","밑면에서 0.8~1.1m 이내","밑면에서 1.8m 이내","밑면에서 2.0m 이상"],a:2,e:"손 조작식 1.8m 이내, 복부 조작식 0.8~1.1m, 무릎 조작식 0.4~0.6m."},
+ {id:"m304",s:2,q:"보일러의 방호장치가 아닌 것은?",o:["압력방출장치","압력제한스위치","고저수위 조절장치","과부하방지장치"],a:3,e:"과부하방지장치는 크레인 등 양중기의 방호장치예요. 보일러는 압력방출장치·압력제한스위치·고저수위조절장치·화염검출기."},
+ {id:"m305",s:2,q:"근로자가 탑승하는 운반구를 지지하는 와이어로프의 안전계수는?",o:["3 이상","4 이상","5 이상","10 이상"],a:3,e:"근로자 탑승 운반구 지지: 10 이상, 화물 지지: 5 이상."},
+ {id:"m306",s:2,q:"지게차 헤드가드가 견뎌야 하는 하중은? (4톤을 넘는 값은 4톤)",o:["최대하중의 1배","최대하중의 1.5배","최대하중의 2배","최대하중의 3배"],a:2,e:"최대하중의 2배(4톤 초과분은 4톤) 등분포정하중에 견뎌야 해요."},
+ {id:"m401",s:3,q:"달지엘(Dalziel)의 심실세동 전류 식은? (I: mA, T: 통전시간 초)",o:["I = 165 / √T","I = 165 × √T","I = 50 / T","I = 165 / T"],a:0,e:"I = 165/√T (mA). 1초면 165mA."},
+ {id:"m402",s:3,q:"일반 장소에 쓰는 감전방지용 누전차단기의 정격감도전류와 동작시간은?",o:["15mA 이하, 0.1초 이내","30mA 이하, 0.03초 이내","50mA 이하, 0.1초 이내","100mA 이하, 0.03초 이내"],a:1,e:"정격감도전류 30mA 이하, 동작시간 0.03초 이내."},
+ {id:"m403",s:3,q:"전기화재는 화재 분류상 무슨 급인가?",o:["A급","B급","C급","D급"],a:2,e:"A 일반, B 유류, C 전기, D 금속. 전기화재엔 물 대신 이산화탄소 등 비전도성 소화약제."},
+ {id:"m404",s:3,q:"방폭구조 기호 'd'가 뜻하는 것은?",o:["압력 방폭구조","내압 방폭구조","안전증 방폭구조","유입 방폭구조"],a:1,e:"d 내압, p 압력, e 안전증, o 유입, i 본질안전, q 충전, m 몰드, n 비점화."},
+ {id:"m405",s:3,q:"정전기 재해 방지대책으로 틀린 것은?",o:["도체를 접지한다","상대습도를 70% 이상으로 높인다","대전방지제를 사용한다","공기를 건조하게 유지한다"],a:3,e:"건조하면 정전기가 더 잘 쌓여요. 가습해야 해요."},
+ {id:"m406",s:3,q:"한국전기설비규정(KEC)에서 '저압'의 교류 범위는?",o:["600V 이하","750V 이하","1kV 이하","7kV 이하"],a:2,e:"저압: 교류 1kV 이하, 직류 1.5kV 이하. 고압: 그 초과 7kV 이하. 특고압: 7kV 초과."},
+ {id:"m501",s:4,q:"연소의 3요소가 아닌 것은?",o:["가연물","산소공급원","점화원","촉매"],a:3,e:"가연물·산소공급원·점화원. 여기에 연쇄반응을 더하면 연소의 4요소."},
+ {id:"m502",s:4,q:"메탄의 폭발범위(공기 중 부피 %)는?",o:["2.1 ~ 9.5","5 ~ 15","2.5 ~ 81","4 ~ 75"],a:1,e:"메탄 5~15, 프로판 2.1~9.5, 아세틸렌 2.5~81, 수소 4~75."},
+ {id:"m503",s:4,q:"메탄(폭발범위 5~15%)의 위험도는?",o:["1","2","3","10"],a:1,e:"위험도 H = (상한 − 하한) ÷ 하한 = (15 − 5) ÷ 5 = 2."},
+ {id:"m504",s:4,q:"물질안전보건자료(MSDS)의 작성 항목 수는?",o:["9개","12개","16개","20개"],a:2,e:"16개 항목 (화학제품과 회사 정보 ~ 그 밖의 참고사항)."},
+ {id:"m505",s:4,q:"할로겐화합물 소화약제의 주된 소화 효과는?",o:["냉각","질식","억제(부촉매)","제거"],a:2,e:"연쇄반응을 끊는 억제(부촉매) 효과가 주된 효과예요."},
+ {id:"m506",s:4,q:"다음 중 폭발범위가 가장 넓은 가스는?",o:["메탄","프로판","아세틸렌","부탄"],a:2,e:"아세틸렌 2.5~81%로 폭발범위가 가장 넓어요."},
+ {id:"m601",s:5,q:"비계의 작업발판 기준으로 옳은 것은? (달비계 등 제외)",o:["폭 30cm 이상, 틈 5cm 이하","폭 40cm 이상, 틈 3cm 이하","폭 40cm 이상, 틈 5cm 이하","폭 50cm 이상, 틈 3cm 이하"],a:1,e:"작업발판 폭 40cm 이상, 발판재료 사이 틈 3cm 이하."},
+ {id:"m602",s:5,q:"안전난간의 상부 난간대 높이는?",o:["바닥에서 60cm 이상","바닥에서 75cm 이상","바닥에서 90cm 이상","바닥에서 120cm 이상"],a:2,e:"상부 난간대 90cm 이상, 발끝막이판 10cm 이상, 100kg 이상의 하중에 견딜 것."},
+ {id:"m603",s:5,q:"추락 위험이 있어 작업발판 등을 설치해야 하는 높이는?",o:["1m 이상","1.5m 이상","2m 이상","3m 이상"],a:2,e:"높이 2m 이상인 장소에서 추락 위험이 있으면 작업발판·안전난간 등을 설치해요."},
+ {id:"m604",s:5,q:"사다리식 통로의 기울기 기준은? (고정식 제외)",o:["60도 이하","75도 이하","80도 이하","90도 이하"],a:1,e:"사다리식 통로 기울기 75도 이하. 고정식은 90도 이하(7m 이상이면 등받이울)."},
+ {id:"m605",s:5,q:"가설통로의 경사 기준은? (계단 등 제외)",o:["15도 이하","20도 이하","30도 이하","45도 이하"],a:2,e:"경사 30도 이하. 15도를 넘으면 미끄러지지 않는 구조로."},
+ {id:"m606",s:5,q:"굴착면의 기울기 기준에서 '경암'은?",o:["1 : 0.5","1 : 1.0","1 : 1.2","1 : 1.8"],a:0,e:"모래 1:1.8, 연암·풍화암 1:1.0, 경암 1:0.5, 그 밖의 흙 1:1.2."}
+];
+const CARDS = [
+ {id:"c01",s:0,q:"하인리히 사고예방 대책 5단계를 순서대로 쓰시오.",a:["1단계 안전관리 조직","2단계 사실의 발견","3단계 분석·평가","4단계 시정책의 선정","5단계 시정책의 적용"]},
+ {id:"c02",s:0,q:"산업재해 발생 시 조치 순서를 쓰시오.",a:["긴급처리 (기계 정지, 피재자 구출·응급조치, 관계자 통보, 2차 재해 방지, 현장 보존)","재해조사","원인강구","대책수립","대책 실시계획","실시","평가"]},
+ {id:"c03",s:0,q:"무재해 운동의 3원칙을 쓰시오.",a:["무(無)의 원칙","선취(안전제일)의 원칙","참가의 원칙"]},
+ {id:"c04",s:0,q:"안전보건표지의 색채와 용도를 쓰시오.",a:["빨간색: 금지, (화학물질 취급장소) 경고","노란색: 경고","파란색: 지시","녹색: 안내","흰색·검은색: 보조색"]},
+ {id:"c05",s:1,q:"스웨인(Swain)의 휴먼에러 5가지를 쓰시오.",a:["생략 에러 (Omission)","작위·실행 에러 (Commission)","순서 에러 (Sequential)","시간 에러 (Time)","과잉행동·불필요한 수행 에러 (Extraneous)"]},
+ {id:"c06",s:2,q:"프레스의 방호장치 종류 5가지를 쓰시오.",a:["광전자식","양수조작식","가드식","손쳐내기식","수인식"]},
+ {id:"c07",s:2,q:"보일러의 방호장치 4가지를 쓰시오.",a:["압력방출장치","압력제한스위치","고저수위 조절장치","화염검출기"]},
+ {id:"c08",s:2,q:"크레인(양중기)의 방호장치 4가지를 쓰시오.",a:["과부하방지장치","권과방지장치","비상정지장치","제동장치"]},
+ {id:"c09",s:2,q:"롤러기 급정지장치 조작부의 종류별 설치 위치를 쓰시오.",a:["손 조작식: 밑면에서 1.8m 이내","복부 조작식: 밑면에서 0.8m 이상 1.1m 이내","무릎 조작식: 밑면에서 0.4m 이상 0.6m 이내"]},
+ {id:"c10",s:3,q:"정전기 재해 방지대책 5가지를 쓰시오.",a:["접지","가습 (상대습도 70% 이상)","대전방지제 사용","제전기 사용","도전성 재료 사용 · 유속 제한"]},
+ {id:"c11",s:3,q:"방폭구조의 종류와 기호를 쓰시오.",a:["내압 d","압력 p","안전증 e","유입 o","본질안전 ia·ib","충전 q","몰드 m","비점화 n"]},
+ {id:"c12",s:4,q:"소화 방법 4가지를 쓰시오.",a:["제거 소화 (가연물 제거)","질식 소화 (산소 차단)","냉각 소화 (온도 낮춤)","억제(부촉매) 소화 (연쇄반응 차단)"]},
+ {id:"c13",s:5,q:"안전난간의 구성요소와 주요 기준을 쓰시오.",a:["상부 난간대 (90cm 이상)","중간 난간대","발끝막이판 (10cm 이상)","난간기둥","100kg 이상의 하중에 견딜 것"]},
+ {id:"c14",s:5,q:"굴착면의 기울기 기준을 쓰시오.",a:["모래 1 : 1.8","연암 및 풍화암 1 : 1.0","경암 1 : 0.5","그 밖의 흙 1 : 1.2"]}
+];
+const CALC = [
+ {id:"k01",s:0,q:"근로자 400명이 하루 8시간씩 연 300일 일했고 재해가 3건 났다. 도수율은?",steps:["연근로시간 = 400 × 8 × 300 = 960,000시간","도수율 = 재해건수 ÷ 연근로시간 × 1,000,000","= 3 ÷ 960,000 × 1,000,000 = 3.125"],ans:"약 3.13"},
+ {id:"k02",s:0,q:"위와 같은 사업장에서 근로손실일수가 150일이면 강도율은?",steps:["강도율 = 근로손실일수 ÷ 연근로시간 × 1,000","= 150 ÷ 960,000 × 1,000 = 0.156"],ans:"약 0.16"},
+ {id:"k03",s:1,q:"신뢰도 0.9(A)와 0.8(B)인 부품이 병렬로 묶이고, 이 묶음이 신뢰도 0.95(C)와 직렬로 연결됐다. 시스템 신뢰도는?",steps:["병렬 A·B = 1 − (1 − 0.9)(1 − 0.8) = 1 − 0.1 × 0.2 = 0.98","직렬로 C와 곱함 = 0.98 × 0.95"],ans:"0.931"},
+ {id:"k04",s:4,q:"프로판(폭발범위 2.1~9.5%)의 위험도는?",steps:["위험도 H = (상한 − 하한) ÷ 하한","= (9.5 − 2.1) ÷ 2.1 = 7.4 ÷ 2.1"],ans:"약 3.52"},
+ {id:"k05",s:3,q:"통전시간 1초일 때 심실세동 전류와, 인체저항 500Ω일 때의 위험 에너지는?",steps:["I = 165 / √1 = 165mA = 0.165A","W = I² × R × T = 0.165² × 500 × 1","= 0.027225 × 500 = 13.6 J"],ans:"165mA, 약 13.6J"},
+ {id:"k06",s:4,q:"메탄 50%(하한 5%)와 프로판 50%(하한 2.1%)를 섞은 가스의 폭발하한계는? (르샤틀리에)",steps:["100 ÷ L = 50 ÷ 5 + 50 ÷ 2.1","= 10 + 23.81 = 33.81","L = 100 ÷ 33.81"],ans:"약 2.96%"}
+];
+
+// ---- 기록: 문제마다 {b: 복습 단계, n: 다음 날짜, c: 맞힘, w: 틀림}. 1·3·7·14·30일 간격 ----
+const GAPS = [1, 3, 7, 14, 30];
+let state = { q: {}, days: {} };
+let saveDoc = null, saving = Promise.resolve(), saveTimer = null;
+const $ = id => document.getElementById(id);
+const today = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); };
+const addDays = n => { const d = new Date(); d.setDate(d.getDate() + n); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); };
+function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
+
+function record(id, right) {
+  const r = state.q[id] || { b: 0, n: "", c: 0, w: 0 };
+  if (right) { r.c++; r.b = Math.min(r.b + 1, GAPS.length - 1); r.n = addDays(GAPS[r.b]); }
+  else { r.w++; r.b = 0; r.n = addDays(1); }
+  state.q[id] = r;
+  const t = today(); state.days[t] = (state.days[t] || 0) + 1;
+  queueSave();
+}
+function queueSave() {
+  try { localStorage.setItem("sanangi", JSON.stringify(state)); } catch (e) {}
+  if (!saveDoc) return;
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => { saving = saving.then(() => saveDoc.set(JSON.parse(JSON.stringify(state)))).catch(() => { $("status").textContent = "기록 저장에 실패했어요. 이 기기에만 남아 있어요."; }); }, 800);
+}
+
+// ---- 오늘 풀 문제: 복습 날짜가 된 문제 → 안 푼 문제 → 정답률 낮은 문제, 최대 15개 ----
+let subj = -1, tab = "mc", queue = [], qi = 0, answered = false, sessionRight = 0, sessionDone = 0, weakOnly = false;
+function pool(list) { return list.filter(x => subj < 0 || x.s === subj); }
+function isWeak(x) { const r = state.q[x.id]; return !!r && r.w > 0 && r.c / (r.c + r.w) < 0.7; }
+function buildQueue(list) {
+  const t = today(), items = pool(list);
+  if (weakOnly) return shuffle(items.filter(isWeak)).slice(0, 15);
+  const due = items.filter(x => state.q[x.id] && state.q[x.id].n && state.q[x.id].n <= t);
+  const fresh = items.filter(x => !state.q[x.id]);
+  const rest = items.filter(x => state.q[x.id] && !(state.q[x.id].n <= t))
+    .sort((a, b) => rate(a.id) - rate(b.id));
+  return [...shuffle(due), ...shuffle(fresh), ...rest].slice(0, 15);
+}
+function rate(id) { const r = state.q[id]; return r && (r.c + r.w) ? r.c / (r.c + r.w) : 0.5; }
+function shuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+
+function setTab(name) {
+  tab = name; weakOnly = false;
+  for (const [k, id] of [["mc", "t-mc"], ["card", "t-card"], ["calc", "t-calc"], ["stat", "t-stat"]]) $(id).setAttribute("aria-selected", k === name);
+  $("subjects").hidden = name === "stat";
+  start();
+}
+function start() {
+  qi = 0; answered = false; sessionRight = 0; sessionDone = 0;
+  queue = tab === "mc" ? buildQueue(MC) : tab === "card" ? buildQueue(CARDS) : tab === "calc" ? buildQueue(CALC) : [];
+  render();
+}
+function renderSubjects() {
+  $("subjects").innerHTML = ['<button class="chip" data-s="-1" aria-pressed="' + (subj < 0) + '">전체</button>']
+    .concat(SUBJECTS.map((n, i) => '<button class="chip" data-s="' + i + '" aria-pressed="' + (subj === i) + '">' + (i + 1) + '과목 ' + esc(n) + '</button>')).join("");
+  $("subjects").querySelectorAll(".chip").forEach(b => b.onclick = () => { subj = Number(b.dataset.s); weakOnly = false; renderSubjects(); start(); });
+}
+function header(item, total) {
+  const r = state.q[item.id];
+  return '<div class="meta"><span class="tag">' + (item.s + 1) + '과목</span><span>' + (qi + 1) + ' / ' + total +
+    (r ? ' · 맞힘 ' + r.c + ' 틀림 ' + r.w : ' · 처음') + '</span></div><div class="progress"><i style="width:' + Math.round(qi / total * 100) + '%"></i></div>';
+}
+function finished() {
+  return '<section class="card done"><div class="big">' + (sessionDone ? Math.round(sessionRight / sessionDone * 100) + "%" : "–") + '</div>' +
+    '<div>' + (sessionDone ? '오늘 ' + sessionDone + '개 중 ' + sessionRight + '개 맞혔어요' : '이 과목엔 지금 풀 문제가 없어요') + '</div>' +
+    '<div class="note">틀린 문제는 내일, 맞힌 문제는 3·7·14·30일 뒤에 다시 나와요.</div>' +
+    '<button class="btn" id="again">한 번 더 하기</button></section>';
+}
+function render() {
+  const v = $("view");
+  if (tab === "stat") { v.innerHTML = stats(); bindStats(); return; }
+  if (qi >= queue.length) { v.innerHTML = finished(); $("again").onclick = start; return; }
+  const it = queue[qi];
+  if (tab === "mc") {
+    v.innerHTML = '<section class="card">' + header(it, queue.length) + '<div class="q">' + esc(it.q) + '</div><div class="opts">' +
+      it.o.map((t, i) => '<button class="opt" data-i="' + i + '"><b>' + "①②③④"[i] + '</b><span>' + esc(t) + '</span></button>').join("") +
+      '</div><div id="after"></div></section>';
+    v.querySelectorAll(".opt").forEach(b => b.onclick = () => {
+      if (answered) return; answered = true;
+      const pick = Number(b.dataset.i), right = pick === it.a;
+      v.querySelectorAll(".opt").forEach(x => { x.disabled = true; const i = Number(x.dataset.i); if (i === it.a) x.classList.add("right"); else if (i === pick) x.classList.add("wrong"); });
+      record(it.id, right); sessionDone++; if (right) sessionRight++;
+      $("after").innerHTML = '<div class="exp">' + (right ? "✔ 정답! " : "✘ 정답은 " + "①②③④"[it.a] + ". ") + esc(it.e) + '</div><div class="row" style="margin-top:10px"><button class="btn" id="next">다음 문제</button></div>';
+      $("next").onclick = () => { qi++; answered = false; render(); };
+    });
+  } else if (tab === "card") {
+    v.innerHTML = '<section class="card">' + header(it, queue.length) + '<div class="q">' + esc(it.q) + '</div>' +
+      '<div id="after"><button class="btn ghost" id="flip">답 보기</button></div><p class="note">먼저 머릿속으로(또는 종이에) 답을 써 본 뒤 눌러 보세요.</p></section>';
+    $("flip").onclick = () => {
+      $("after").innerHTML = '<ol class="answer">' + it.a.map(x => '<li>' + esc(x) + '</li>').join("") + '</ol>' +
+        '<div class="row" style="margin-top:10px"><button class="btn bad" id="no">몰랐다</button><button class="btn ok" id="yes">알았다</button></div>';
+      $("yes").onclick = () => { record(it.id, true); sessionDone++; sessionRight++; qi++; render(); };
+      $("no").onclick = () => { record(it.id, false); sessionDone++; qi++; render(); };
+    };
+  } else {
+    let shown = 0;
+    v.innerHTML = '<section class="card">' + header(it, queue.length) + '<div class="q">' + esc(it.q) + '</div><div class="steps" id="steps"></div>' +
+      '<div class="row"><button class="btn ghost" id="step">풀이 한 줄씩 보기</button></div><div id="after"></div></section>';
+    $("step").onclick = () => {
+      if (shown < it.steps.length) { $("steps").insertAdjacentHTML("beforeend", '<div class="step">' + esc(it.steps[shown]) + '</div>'); shown++; }
+      if (shown >= it.steps.length) {
+        $("step").remove();
+        $("after").innerHTML = '<div class="exp">답: <b>' + esc(it.ans) + '</b></div><div class="row" style="margin-top:10px"><button class="btn bad" id="no">못 풀었다</button><button class="btn ok" id="yes">풀었다</button></div>';
+        $("yes").onclick = () => { record(it.id, true); sessionDone++; sessionRight++; qi++; render(); };
+        $("no").onclick = () => { record(it.id, false); sessionDone++; qi++; render(); };
+      }
+    };
+  }
+}
+function allItems() {
+  return [...MC.map(x => ({ ...x, k: "필기" })), ...CARDS.map(x => ({ ...x, k: "실기카드" })), ...CALC.map(x => ({ ...x, k: "계산" }))];
+}
+// 과목별 약점 점수: 정답률이 낮거나(틀린 기록), 아직 안 푼 문제가 많으면 높아짐
+function subjectReport() {
+  const all = allItems(), t = today();
+  return SUBJECTS.map((n, i) => {
+    const items = all.filter(x => x.s === i);
+    let c = 0, w = 0, seen = 0, due = 0;
+    items.forEach(x => { const r = state.q[x.id]; if (r) { seen++; c += r.c; w += r.w; if (r.n && r.n <= t) due++; } });
+    const acc = c + w ? c / (c + w) : null, cover = seen / items.length;
+    const weak = items.filter(isWeak);
+    let flag = "";
+    if (c + w >= 3 && acc < 0.6) flag = "약점";
+    else if (c + w >= 3 && acc < 0.75) flag = "보강";
+    else if (cover < 0.5) flag = "덜 품";
+    return { i, n, total: items.length, seen, c, w, acc, due, weak, flag };
+  });
+}
+function stats() {
+  const rep = subjectReport();
+  const rows = rep.map(r => '<tr><td>' + (r.i + 1) + '과목 ' + esc(r.n) + (r.flag ? ' <span class="tag">' + r.flag + '</span>' : '') + '</td><td>' + r.seen + '/' + r.total +
+    '</td><td>' + (r.acc === null ? '–' : Math.round(r.acc * 100) + '%') + '</td><td>' + r.due + '</td></tr>').join("");
+  const weakAll = rep.flatMap(r => r.weak);
+  const weakList = weakAll.length
+    ? '<ul class="answer">' + weakAll.slice(0, 12).map(x => '<li>(' + (x.s + 1) + '과목) ' + esc(x.q) + ' <span class="note">틀림 ' + state.q[x.id].w + '</span></li>').join("") + '</ul>'
+    : '<div class="note">아직 자주 틀린 문제가 없어요. 문제를 더 풀면 여기에 모여요.</div>';
+  const days = Object.keys(state.days).sort().slice(-7).map(d => d.slice(5) + ' ' + state.days[d] + '개').join(' · ');
+  return '<section class="card"><div class="q">과목별 기록</div><div style="overflow-x:auto"><table><tr><th>과목</th><th>푼 문제</th><th>정답률</th><th>오늘 복습</th></tr>' + rows + '</table></div>' +
+    '<div class="note">표시: 약점(정답률 60% 미만) · 보강(75% 미만) · 덜 품(절반도 안 풂)</div>' +
+    '<div class="note">최근 공부한 날: ' + (days || '아직 없어요') + '</div>' +
+    '<div class="note">필기 합격 기준: 과목마다 40점 이상, 평균 60점 이상.</div></section>' +
+    '<section class="card"><div class="q">자주 틀리는 문제 (' + weakAll.length + '개)</div>' + weakList +
+    '<div class="row"><button class="btn" id="weakGo"' + (weakAll.length ? '' : ' disabled') + '>약점만 집중해서 풀기</button></div></section>' +
+    '<section class="card"><div class="q">부족한 부분 보완 요청</div>' +
+    '<div class="note">아래 버튼으로 내 기록 요약을 복사해서 클로드에게 붙여 넣으면, 약한 과목·유형 위주로 문제를 더 만들어 드려요.</div>' +
+    '<div class="row"><button class="btn ghost" id="copyRep">내 기록 요약 복사</button></div><div class="note" id="copyMsg"></div></section>';
+}
+function reportText() {
+  const rep = subjectReport();
+  const lines = ["[산안기 연습장 기록 " + today() + "]"];
+  rep.forEach(r => lines.push((r.i + 1) + "과목 " + r.n + ": 푼 " + r.seen + "/" + r.total + ", 정답률 " + (r.acc === null ? "-" : Math.round(r.acc * 100) + "%") + (r.flag ? " (" + r.flag + ")" : "")));
+  const weak = rep.flatMap(r => r.weak);
+  if (weak.length) { lines.push("자주 틀린 문제:"); weak.forEach(x => lines.push("- (" + (x.s + 1) + "과목, " + x.k + ") " + x.q + " [틀림 " + state.q[x.id].w + "]")); }
+  return lines.join("\n");
+}
+function bindStats() {
+  const g = $("weakGo");
+  if (g) g.onclick = () => { weakOnly = true; tab = "mc"; for (const [k, id] of [["mc", "t-mc"], ["card", "t-card"], ["calc", "t-calc"], ["stat", "t-stat"]]) $(id).setAttribute("aria-selected", k === "mc"); $("subjects").hidden = false; subj = -1; renderSubjects(); start(); };
+  $("copyRep").onclick = async () => {
+    const t = reportText();
+    try { await navigator.clipboard.writeText(t); $("copyMsg").textContent = "복사했어요. 클로드 대화창에 붙여 넣으세요."; }
+    catch (e) { $("copyMsg").innerHTML = '<pre style="white-space:pre-wrap">' + esc(t) + '</pre>'; }
+  };
+}
+
+$("t-mc").onclick = () => setTab("mc"); $("t-card").onclick = () => setTab("card");
+$("t-calc").onclick = () => setTab("calc"); $("t-stat").onclick = () => setTab("stat");
+
+// 이 기기에 남은 기록으로 먼저 열고, 개인 저장소(로그인한 본인만)가 응답하면 그 기록으로 바꿈
+try { const s = JSON.parse(localStorage.getItem("sanangi") || "null"); if (s && s.q) state = s; } catch (e) {}
+renderSubjects(); start();
+(async () => {
+  try {
+    const user = await window.claude?.use?.("user"), db = await window.claude?.use?.("db");
+    const uid = user ? await user.id() : null;
+    if (!db || !uid) { $("status").textContent = "산업안전기사 필기·실기 · 기록은 이 기기에만 저장돼요"; return; }
+    saveDoc = db.doc("data/users/" + uid + "/progress");
+    const snap = await saveDoc.get();
+    const remote = snap.exists ? snap.data() : null;
+    if (remote && remote.q && Object.keys(remote.q).length >= Object.keys(state.q).length) state = JSON.parse(JSON.stringify(remote));
+    else if (Object.keys(state.q).length) queueSave();
+    $("status").textContent = "산업안전기사 필기·실기 · 기록은 어느 기기에서든 이어져요";
+    renderSubjects(); start();
+  } catch (e) { $("status").textContent = "산업안전기사 필기·실기 · 기록은 이 기기에만 저장돼요"; }
+})();
+</script>
+</body>
+</html>
