@@ -149,6 +149,33 @@ const CALC = [
  {id:"k06",s:4,q:"메탄 50%(하한 5%)와 프로판 50%(하한 2.1%)를 섞은 가스의 폭발하한계는? (르샤틀리에)",steps:["100 ÷ L = 50 ÷ 5 + 50 ÷ 2.1","= 10 + 23.81 = 33.81","L = 100 ÷ 33.81"],ans:"약 2.96%"}
 ];
 
+// ---- 가져온 기출: 이 기기(localStorage)에만 저장, 공개 페이지에는 없음 ----
+function loadImported() {
+  try {
+    const arr = JSON.parse(localStorage.getItem("sanangi_import") || "[]");
+    arr.forEach(x => { if (x && x.id && Array.isArray(x.o) && !MC.some(m => m.id === x.id)) MC.push(x); });
+    return arr.length;
+  } catch (e) { return 0; }
+}
+function importQuestions(text) {
+  const data = JSON.parse(text);
+  if (!Array.isArray(data)) throw new Error("목록 형식이 아니에요");
+  const old = JSON.parse(localStorage.getItem("sanangi_import") || "[]"), map = {};
+  old.forEach(x => map[x.id] = x);
+  let added = 0;
+  data.forEach(x => {
+    if (!x || typeof x.q !== "string" || !Array.isArray(x.o) || x.o.length < 2 || typeof x.a !== "number" || x.a < 0 || x.a >= x.o.length) return;
+    const id = String(x.id || ("p" + Math.abs(hash(x.q))));
+    const item = { id, s: Math.max(0, Math.min(SUBJECTS.length - 1, Number(x.s) || 0)), q: x.q, o: x.o.map(String), a: x.a, e: String(x.e || ""), src: x.src || "기출" };
+    if (!map[id]) added++;
+    map[id] = item;
+    const k = MC.findIndex(m => m.id === id); if (k >= 0) MC[k] = item; else MC.push(item);
+  });
+  localStorage.setItem("sanangi_import", JSON.stringify(Object.values(map)));
+  return added;
+}
+function hash(t) { let h = 0; for (let i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) | 0; return h; }
+
 // ---- 기록: 문제마다 {b: 복습 단계, n: 다음 날짜, c: 맞힘, w: 틀림}. 1·3·7·14·30일 간격 ----
 const GAPS = [1, 3, 7, 14, 30];
 let state = { q: {}, days: {} };
@@ -293,7 +320,11 @@ function stats() {
     '<div class="row"><button class="btn" id="weakGo"' + (weakAll.length ? '' : ' disabled') + '>약점만 집중해서 풀기</button></div></section>' +
     '<section class="card"><div class="q">부족한 부분 보완 요청</div>' +
     '<div class="note">아래 버튼으로 내 기록 요약을 복사해서 클로드에게 붙여 넣으면, 약한 과목·유형 위주로 문제를 더 만들어 드려요.</div>' +
-    '<div class="row"><button class="btn ghost" id="copyRep">내 기록 요약 복사</button></div><div class="note" id="copyMsg"></div></section>';
+    '<div class="row"><button class="btn ghost" id="copyRep">내 기록 요약 복사</button></div><div class="note" id="copyMsg"></div></section>' +
+    '<section class="card"><div class="q">기출 가져오기 (이 폰에만 저장)</div>' +
+    '<div class="note">클로드가 준 기출 묶음을 아래에 붙여 넣고 눌러 주세요. 가져온 문제는 필기 탭에 섞여 나와요. 현재 가져온 기출: ' + MC.filter(x => x.src).length + '개</div>' +
+    '<textarea id="impText" rows="5" style="width:100%;font:13px var(--body);border:1px solid var(--line);border-radius:8px;padding:8px;background:var(--bg);color:var(--ink)"></textarea>' +
+    '<div class="row"><button class="btn ghost" id="impGo">가져오기</button></div><div class="note" id="impMsg"></div></section>';
 }
 function reportText() {
   const rep = subjectReport();
@@ -304,6 +335,10 @@ function reportText() {
   return lines.join("\n");
 }
 function bindStats() {
+  $("impGo").onclick = () => {
+    try { const n = importQuestions($("impText").value); $("impMsg").textContent = n + "개를 새로 가져왔어요."; $("impText").value = ""; }
+    catch (e) { $("impMsg").textContent = "읽지 못했어요: " + e.message; }
+  };
   const g = $("weakGo");
   if (g) g.onclick = () => { weakOnly = true; tab = "mc"; for (const [k, id] of [["mc", "t-mc"], ["card", "t-card"], ["calc", "t-calc"], ["stat", "t-stat"]]) $(id).setAttribute("aria-selected", k === "mc"); $("subjects").hidden = false; subj = -1; renderSubjects(); start(); };
   $("copyRep").onclick = async () => {
@@ -318,6 +353,7 @@ $("t-calc").onclick = () => setTab("calc"); $("t-stat").onclick = () => setTab("
 
 // 이 기기에 남은 기록으로 먼저 열고, 개인 저장소(로그인한 본인만)가 응답하면 그 기록으로 바꿈
 try { const s = JSON.parse(localStorage.getItem("sanangi") || "null"); if (s && s.q) state = s; } catch (e) {}
+loadImported();
 renderSubjects(); start();
 (async () => {
   try {
