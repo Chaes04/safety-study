@@ -383,7 +383,7 @@ function stats() {
     '<div class="note">아래 버튼으로 내 기록 요약을 복사해서 클로드에게 붙여 넣으면, 약한 과목·유형 위주로 문제를 더 만들어 드려요.</div>' +
     '<div class="row"><button class="btn ghost" id="copyRep">내 기록 요약 복사</button></div><div class="note" id="copyMsg"></div></section>' +
     '<section class="card"><div class="q">기출 가져오기 (이 폰에만 저장)</div>' +
-    '<div class="note">클로드가 준 기출 묶음을 아래에 붙여 넣고 눌러 주세요. 가져온 문제는 필기 탭에 섞여 나와요. 현재 가져온 기출: ' + MC.filter(x => x.src).length + '개</div>' +
+    '<div class="note">클로드가 준 기출 묶음을 아래에 붙여 넣고 눌러 주세요. 가져온 문제는 필기 탭에 섞여 나와요. 현재 가져온 기출: <b id="impCount">' + MC.filter(x => x.src).length + '개</b></div>' +
     '<textarea id="impText" rows="5" style="width:100%;font:13px var(--body);border:1px solid var(--line);border-radius:8px;padding:8px;background:var(--bg);color:var(--ink)"></textarea>' +
     '<div class="row"><button class="btn ghost" id="impGo">붙여 넣은 글 가져오기</button></div>' +
     '<div class="note">또는 파일로 가져오기 (json 파일 선택, 여러 개 가능)</div><input type="file" id="impFile" accept=".json,application/json,text/plain" multiple>' +
@@ -397,16 +397,17 @@ function reportText() {
   if (weak.length) { lines.push("자주 틀린 문제:"); weak.forEach(x => lines.push("- (" + (x.s + 1) + "과목, " + x.k + ") " + x.q + " [틀림 " + state.q[x.id].w + "]")); }
   return lines.join("\n");
 }
+function impTotal() { const n = MC.filter(x => x.src).length; const c = $("impCount"); if (c) c.textContent = n + "개"; return n; }
 function bindStats() {
   $("impFile").onchange = async () => {
     try {
       let n = 0;
       for (const f of $("impFile").files) n += importQuestions(await f.text());
-      $("impMsg").textContent = n + "개를 새로 가져왔어요. 필기 탭에서 풀 수 있어요." + (importPartial ? " (파일이 중간에 끊겨 앞부분만 읽었어요. 나머지 파일도 가져와 주세요.)" : "");
+      $("impMsg").textContent = n + "개를 새로 가져왔어요 (지금 총 " + impTotal() + "개). 필기 탭에서 풀 수 있어요." + (importPartial ? " (파일이 중간에 끊겨 앞부분만 읽었어요. 나머지 파일도 가져와 주세요.)" : "");
     } catch (e) { $("impMsg").textContent = "읽지 못했어요: " + e.message; }
   };
   $("impGo").onclick = () => {
-    try { const n = importQuestions($("impText").value); $("impMsg").textContent = n + "개를 새로 가져왔어요." + (importPartial ? " (끊긴 글이라 앞부분만 읽었어요)" : ""); $("impText").value = ""; }
+    try { const n = importQuestions($("impText").value); $("impMsg").textContent = n + "개를 새로 가져왔어요 (지금 총 " + impTotal() + "개)." + (importPartial ? " (끊긴 글이라 앞부분만 읽었어요)" : ""); $("impText").value = ""; }
     catch (e) { $("impMsg").textContent = "읽지 못했어요: " + e.message; }
   };
   const g = $("weakGo");
