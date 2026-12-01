@@ -324,7 +324,9 @@ function stats() {
     '<section class="card"><div class="q">기출 가져오기 (이 폰에만 저장)</div>' +
     '<div class="note">클로드가 준 기출 묶음을 아래에 붙여 넣고 눌러 주세요. 가져온 문제는 필기 탭에 섞여 나와요. 현재 가져온 기출: ' + MC.filter(x => x.src).length + '개</div>' +
     '<textarea id="impText" rows="5" style="width:100%;font:13px var(--body);border:1px solid var(--line);border-radius:8px;padding:8px;background:var(--bg);color:var(--ink)"></textarea>' +
-    '<div class="row"><button class="btn ghost" id="impGo">가져오기</button></div><div class="note" id="impMsg"></div></section>';
+    '<div class="row"><button class="btn ghost" id="impGo">붙여 넣은 글 가져오기</button></div>' +
+    '<div class="note">또는 파일로 가져오기 (json 파일 선택, 여러 개 가능)</div><input type="file" id="impFile" accept=".json,application/json,text/plain" multiple>' +
+    '<div class="note" id="impMsg"></div></section>';
 }
 function reportText() {
   const rep = subjectReport();
@@ -335,6 +337,13 @@ function reportText() {
   return lines.join("\n");
 }
 function bindStats() {
+  $("impFile").onchange = async () => {
+    try {
+      let n = 0;
+      for (const f of $("impFile").files) n += importQuestions(await f.text());
+      $("impMsg").textContent = n + "개를 새로 가져왔어요. 필기 탭에서 풀 수 있어요.";
+    } catch (e) { $("impMsg").textContent = "읽지 못했어요: " + e.message; }
+  };
   $("impGo").onclick = () => {
     try { const n = importQuestions($("impText").value); $("impMsg").textContent = n + "개를 새로 가져왔어요."; $("impText").value = ""; }
     catch (e) { $("impMsg").textContent = "읽지 못했어요: " + e.message; }
