@@ -207,8 +207,19 @@ function loadImported() {
     return arr.length;
   } catch (e) { return 0; }
 }
+let importPartial = false;
+function parseLoose(text) {
+  importPartial = false;
+  text = text.replace(/^﻿/, "").trim();
+  try { return JSON.parse(text); } catch (e) {
+    for (let j = text.lastIndexOf("}"); j > 0; j = text.lastIndexOf("}", j - 1)) {
+      try { const arr = JSON.parse(text.slice(0, j + 1) + "]"); importPartial = true; return arr; } catch (_) {}
+    }
+    throw e;
+  }
+}
 function importQuestions(text) {
-  const data = JSON.parse(text);
+  const data = parseLoose(text);
   if (!Array.isArray(data)) throw new Error("목록 형식이 아니에요");
   const old = JSON.parse(localStorage.getItem("sanangi_import") || "[]"), map = {};
   old.forEach(x => map[x.id] = x);
@@ -391,11 +402,11 @@ function bindStats() {
     try {
       let n = 0;
       for (const f of $("impFile").files) n += importQuestions(await f.text());
-      $("impMsg").textContent = n + "개를 새로 가져왔어요. 필기 탭에서 풀 수 있어요.";
+      $("impMsg").textContent = n + "개를 새로 가져왔어요. 필기 탭에서 풀 수 있어요." + (importPartial ? " (파일이 중간에 끊겨 앞부분만 읽었어요. 나머지 파일도 가져와 주세요.)" : "");
     } catch (e) { $("impMsg").textContent = "읽지 못했어요: " + e.message; }
   };
   $("impGo").onclick = () => {
-    try { const n = importQuestions($("impText").value); $("impMsg").textContent = n + "개를 새로 가져왔어요."; $("impText").value = ""; }
+    try { const n = importQuestions($("impText").value); $("impMsg").textContent = n + "개를 새로 가져왔어요." + (importPartial ? " (끊긴 글이라 앞부분만 읽었어요)" : ""); $("impText").value = ""; }
     catch (e) { $("impMsg").textContent = "읽지 못했어요: " + e.message; }
   };
   const g = $("weakGo");
