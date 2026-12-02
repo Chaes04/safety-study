@@ -30,8 +30,8 @@ h1{font:28px/1.1 var(--display);margin:0;letter-spacing:.5px}
 h1 .stripe{display:inline-block;width:14px;height:22px;margin-right:8px;vertical-align:-3px;
   background:repeating-linear-gradient(135deg,var(--accent) 0 5px,var(--ink) 5px 10px);border-radius:2px}
 .sub{color:var(--muted);font-size:13px}
-.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
-.tabs button{font:600 14px var(--body);padding:10px 4px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer}
+.tabs{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.tabs button{font:600 13px var(--body);padding:10px 2px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer}
 .tabs button[aria-selected="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .chip{font:500 12px var(--body);padding:5px 10px;border-radius:999px;background:var(--chip);color:var(--ink);border:1px solid transparent;cursor:pointer}
@@ -65,6 +65,19 @@ th:first-child,td:first-child{text-align:left}
 .done{text-align:center;display:grid;gap:8px;padding:24px 12px}
 .big{font:40px/1 var(--display)}
 @media (prefers-reduced-motion:no-preference){.card{animation:in .18s ease-out}@keyframes in{from{transform:translateY(4px);opacity:.6}to{transform:none;opacity:1}}}
+.fig{border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--bg);display:grid;gap:6px}
+.fig h4{margin:0;font-size:14px}
+.fig svg{width:100%;height:auto;display:block}
+.fig svg .b{fill:var(--chip);stroke:var(--ink);stroke-width:1.5}
+.fig svg .a{fill:var(--accent);stroke:var(--ink);stroke-width:1.5}
+.fig svg .l{fill:none;stroke:var(--ink);stroke-width:1.6}
+.fig svg .d{fill:none;stroke:var(--bad);stroke-width:2.2;stroke-dasharray:6 3}
+.fig svg .g{fill:var(--ok);stroke:var(--ink);stroke-width:1}
+.fig svg .r{fill:var(--bad);stroke:var(--ink);stroke-width:1}
+.fig svg text{fill:var(--ink);font:11px var(--body)}
+.fig svg .m{fill:var(--muted);font-size:10px}
+.fig ul{margin:0 0 0 1.1em;padding:0;font-size:13px}
+.figbox{display:grid;gap:10px;margin-top:10px}
 </style>
 
 </head>
@@ -77,6 +90,7 @@ th:first-child,td:first-child{text-align:left}
     <button role="tab" id="t-mc" aria-selected="true">필기</button>
     <button role="tab" id="t-card" aria-selected="false">실기 카드</button>
     <button role="tab" id="t-calc" aria-selected="false">계산</button>
+    <button role="tab" id="t-fig" aria-selected="false">그림</button>
     <button role="tab" id="t-stat" aria-selected="false">기록</button>
   </nav>
   <div class="chips" id="subjects"></div>
@@ -84,6 +98,7 @@ th:first-child,td:first-child{text-align:left}
   <p class="note">개념 연습용으로 만든 문제예요. 법령 수치는 개정될 수 있으니 시험 전 최신 기준으로 확인하세요. 실제 기출은 무료 사이트(comcbt.com)에서 함께 푸세요.</p>
 </div>
 
+<script src="figures.js"></script>
 <script>
 const SUBJECTS = ["산업재해 예방·안전보건교육","인간공학·위험성 평가","기계·기구·설비","전기설비","화학설비","건설공사"];
 const MC = [
@@ -279,8 +294,8 @@ function shuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { co
 
 function setTab(name) {
   tab = name; weakOnly = false;
-  for (const [k, id] of [["mc", "t-mc"], ["card", "t-card"], ["calc", "t-calc"], ["stat", "t-stat"]]) $(id).setAttribute("aria-selected", k === name);
-  $("subjects").hidden = name === "stat";
+  for (const [k, id] of [["mc", "t-mc"], ["card", "t-card"], ["calc", "t-calc"], ["fig", "t-fig"], ["stat", "t-stat"]]) $(id).setAttribute("aria-selected", k === name);
+  $("subjects").hidden = name === "stat" || name === "fig";
   start();
 }
 function start() {
@@ -307,6 +322,7 @@ function finished() {
 function render() {
   const v = $("view");
   if (tab === "stat") { v.innerHTML = stats(); bindStats(); return; }
+  if (tab === "fig") { v.innerHTML = gallery(); return; }
   if (qi >= queue.length) { v.innerHTML = finished(); $("again").onclick = start; return; }
   const it = queue[qi];
   if (tab === "mc") {
@@ -318,14 +334,14 @@ function render() {
       const pick = Number(b.dataset.i), right = pick === it.a;
       v.querySelectorAll(".opt").forEach(x => { x.disabled = true; const i = Number(x.dataset.i); if (i === it.a) x.classList.add("right"); else if (i === pick) x.classList.add("wrong"); });
       record(it.id, right); sessionDone++; if (right) sessionRight++;
-      $("after").innerHTML = '<div class="exp">' + (right ? "✔ 정답! " : "✘ 정답은 " + "①②③④"[it.a] + ". ") + esc(it.e) + '</div><div class="row" style="margin-top:10px"><button class="btn" id="next">다음 문제</button></div>';
+      $("after").innerHTML = '<div class="exp">' + (right ? "✔ 정답! " : "✘ 정답은 " + "①②③④"[it.a] + ". ") + esc(it.e) + '</div>' + figBox(it.q + " " + it.o.join(" ") + " " + (it.e || "")) + '<div class="row" style="margin-top:10px"><button class="btn" id="next">다음 문제</button></div>';
       $("next").onclick = () => { qi++; answered = false; render(); };
     });
   } else if (tab === "card") {
     v.innerHTML = '<section class="card">' + header(it, queue.length) + '<div class="q">' + esc(it.q) + '</div>' +
       '<div id="after"><button class="btn ghost" id="flip">답 보기</button></div><p class="note">먼저 머릿속으로(또는 종이에) 답을 써 본 뒤 눌러 보세요.</p></section>';
     $("flip").onclick = () => {
-      $("after").innerHTML = '<ol class="answer">' + it.a.map(x => '<li>' + esc(x) + '</li>').join("") + '</ol>' +
+      $("after").innerHTML = '<ol class="answer">' + it.a.map(x => '<li>' + esc(x) + '</li>').join("") + '</ol>' + figBox(it.q + " " + it.a.join(" ")) +
         '<div class="row" style="margin-top:10px"><button class="btn bad" id="no">몰랐다</button><button class="btn ok" id="yes">알았다</button></div>';
       $("yes").onclick = () => { record(it.id, true); sessionDone++; sessionRight++; qi++; render(); };
       $("no").onclick = () => { record(it.id, false); sessionDone++; qi++; render(); };
@@ -338,7 +354,7 @@ function render() {
       if (shown < it.steps.length) { $("steps").insertAdjacentHTML("beforeend", '<div class="step">' + esc(it.steps[shown]) + '</div>'); shown++; }
       if (shown >= it.steps.length) {
         $("step").remove();
-        $("after").innerHTML = '<div class="exp">답: <b>' + esc(it.ans) + '</b></div><div class="row" style="margin-top:10px"><button class="btn bad" id="no">못 풀었다</button><button class="btn ok" id="yes">풀었다</button></div>';
+        $("after").innerHTML = '<div class="exp">답: <b>' + esc(it.ans) + '</b></div>' + figBox(it.q + " " + it.steps.join(" ")) + '<div class="row" style="margin-top:10px"><button class="btn bad" id="no">못 풀었다</button><button class="btn ok" id="yes">풀었다</button></div>';
         $("yes").onclick = () => { record(it.id, true); sessionDone++; sessionRight++; qi++; render(); };
         $("no").onclick = () => { record(it.id, false); sessionDone++; qi++; render(); };
       }
@@ -363,6 +379,19 @@ function subjectReport() {
     else if (cover < 0.5) flag = "덜 품";
     return { i, n, total: items.length, seen, c, w, acc, due, weak, flag };
   });
+}
+// ---- 그림: 문제·보기·해설에 키워드가 있으면 관련 도식을 해설 아래에 붙임 ----
+function figHtml(f) {
+  return '<div class="fig"><h4>' + esc(f.name) + '</h4>' + f.svg + '<ul>' + f.points.map(p => '<li>' + esc(p) + '</li>').join("") + '</ul></div>';
+}
+function figBox(text) {
+  if (typeof FIGURES === "undefined") return "";
+  const found = FIGURES.map(f => ({ f, n: f.keys.filter(k => text.includes(k)).length })).filter(x => x.n).sort((a, b) => b.n - a.n).slice(0, 2);
+  return found.length ? '<div class="figbox">' + found.map(x => figHtml(x.f)).join("") + '</div>' : "";
+}
+function gallery() {
+  if (typeof FIGURES === "undefined") return '<section class="card"><div class="q">그림</div><div class="note">그림 파일을 불러오지 못했어요.</div></section>';
+  return '<section class="card"><div class="q">그림 사전</div><div class="note">직접 그린 설명용 도식이에요(실물 사진이 아니라 구조를 이해하기 위한 그림). 문제를 풀면 관련 그림이 해설 아래에 자동으로 붙어요.</div><div class="figbox">' + FIGURES.map(figHtml).join("") + '</div></section>';
 }
 function stats() {
   const rep = subjectReport();
@@ -411,7 +440,7 @@ function bindStats() {
     catch (e) { $("impMsg").textContent = "읽지 못했어요: " + e.message; }
   };
   const g = $("weakGo");
-  if (g) g.onclick = () => { weakOnly = true; tab = "mc"; for (const [k, id] of [["mc", "t-mc"], ["card", "t-card"], ["calc", "t-calc"], ["stat", "t-stat"]]) $(id).setAttribute("aria-selected", k === "mc"); $("subjects").hidden = false; subj = -1; renderSubjects(); start(); };
+  if (g) g.onclick = () => { weakOnly = true; tab = "mc"; for (const [k, id] of [["mc", "t-mc"], ["card", "t-card"], ["calc", "t-calc"], ["fig", "t-fig"], ["stat", "t-stat"]]) $(id).setAttribute("aria-selected", k === "mc"); $("subjects").hidden = false; subj = -1; renderSubjects(); start(); };
   $("copyRep").onclick = async () => {
     const t = reportText();
     try { await navigator.clipboard.writeText(t); $("copyMsg").textContent = "복사했어요. 클로드 대화창에 붙여 넣으세요."; }
@@ -420,7 +449,7 @@ function bindStats() {
 }
 
 $("t-mc").onclick = () => setTab("mc"); $("t-card").onclick = () => setTab("card");
-$("t-calc").onclick = () => setTab("calc"); $("t-stat").onclick = () => setTab("stat");
+$("t-calc").onclick = () => setTab("calc"); $("t-fig").onclick = () => setTab("fig"); $("t-stat").onclick = () => setTab("stat");
 
 // 이 기기에 남은 기록으로 먼저 열고, 개인 저장소(로그인한 본인만)가 응답하면 그 기록으로 바꿈
 try { const s = JSON.parse(localStorage.getItem("sanangi") || "null"); if (s && s.q) state = s; } catch (e) {}
