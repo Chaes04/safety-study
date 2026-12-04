@@ -78,6 +78,8 @@ th:first-child,td:first-child{text-align:left}
 .fig svg .m{fill:var(--muted);font-size:10px}
 .fig ul{margin:0 0 0 1.1em;padding:0;font-size:13px}
 .figbox{display:grid;gap:10px;margin-top:10px}
+.qi{max-width:100%;height:auto;display:block;background:#fff;border:1px solid var(--line);border-radius:6px;margin:6px 0}
+.opt .qi{margin:2px 0;max-height:150px;width:auto}
 .ph{margin:0}.ph img{width:100%;height:auto;max-height:340px;object-fit:cover;border-radius:8px;display:block}.ph figcaption{font-size:12px;margin-top:4px;line-height:1.5}.ph a{color:inherit}
 </style>
 
@@ -253,6 +255,10 @@ function importQuestions(text) {
 }
 function hash(t) { let h = 0; for (let i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) | 0; return h; }
 
+// ---- 문제·보기 그림 (원본 PDF에서 잘라 온 그림, 앱스크립트 비공개판에서만 보임) ----
+const QIMG = {}, QPACK = {}, BLANKQ = "data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==";
+function qImg(name) { return '<img class="qi" data-qi="' + esc(name) + '" src="' + (QIMG[name] || BLANKQ) + '" alt="문제 그림">'; }
+function optHtml(it, i) { return (it.o[i] ? esc(it.o[i]) : "") + (it.oim && it.oim[i] ? qImg(it.oim[i]) : ""); }
 // ---- 기록: 문제마다 {b: 복습 단계, n: 다음 날짜, c: 맞힘, w: 틀림}. 1·3·7·14·30일 간격 ----
 const GAPS = [1, 3, 7, 14, 30];
 let state = { q: {}, days: {} };
@@ -327,8 +333,8 @@ function render() {
   if (qi >= queue.length) { v.innerHTML = finished(); $("again").onclick = start; return; }
   const it = queue[qi];
   if (tab === "mc") {
-    v.innerHTML = '<section class="card">' + header(it, queue.length) + '<div class="q">' + esc(it.q) + '</div><div class="opts">' +
-      it.o.map((t, i) => '<button class="opt" data-i="' + i + '"><b>' + "①②③④"[i] + '</b><span>' + esc(t) + '</span></button>').join("") +
+    v.innerHTML = '<section class="card">' + header(it, queue.length) + '<div class="q">' + esc(it.q) + '</div>' + (it.im || []).map(qImg).join("") + '<div class="opts">' +
+      it.o.map((t, i) => '<button class="opt" data-i="' + i + '"><b>' + "①②③④"[i] + '</b><span>' + optHtml(it, i) + '</span></button>').join("") +
       '</div><div id="after"></div></section>';
     v.querySelectorAll(".opt").forEach(b => b.onclick = () => {
       if (answered) return; answered = true;
