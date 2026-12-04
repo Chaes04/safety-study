@@ -146,3 +146,26 @@ const FIGURES = [
       T(240, 96, "OR", "middle") + T(240, 170, "하나만 발생해도 출력", "middle", "m")),
   },
 ];
+// 실물 사진: 위키미디어 커먼즈 (출처·라이선스 표기)
+const PH = (src, cap, who, lic, url) => ({ src: "img/" + src + ".jpg", cap, who, lic, url });
+const CMN = "https://commons.wikimedia.org/wiki/File:";
+const add = (id, photos) => { FIGURES.find(f => f.id === id).photos = photos; };
+add("press", [PH("press", "실제 프레스 브레이크(절곡기). 위쪽 슬라이드가 내려와 금형 사이의 철판을 눌러 구부려요. 발로 밟는 페달이나 양손 버튼으로 조작해요.", "GaspariniIndustries", "CC BY-SA 4.0", CMN + "High-tonnage_press_brake.jpg")]);
+add("crane", [
+  PH("crane", "공장·야적장에서 쓰는 천장(브리지) 크레인. 위의 가로 보 위를 트롤리가 움직이며 화물을 들어 올려요.", "Methem (Mikko J. Putkonen)", "퍼블릭 도메인", CMN + "Overhead_crane_at_Rajaville_Jul2008.jpg"),
+  PH("crane_hook", "훅 입구에 은색 걸쇠가 달려 있어요. 이게 훅 해지장치로, 와이어·슬링이 훅에서 빠지지 않게 막아요.", "W.carter", "CC0", CMN + "Lifting_hook_with_a_safety_latch_hanging_from_a_bridge_crane_-_2.jpg")]);
+add("scaffold", [PH("scaffold", "큰 건설현장의 강관 비계. 기둥·띠장·가새가 격자로 이어져 있고 건물 벽에 바짝 붙여 세워요.", "Fons Heijnsbroek", "CC0", CMN + "Constructions_and_scaffolding_at_the_Oosterdokseiland,_Amsterdam-Centrum.jpg")]);
+add("forklift", [PH("forklift", "운전석 위를 덮은 지붕 모양 프레임이 헤드가드예요. 위에서 물건이 떨어져도 운전자를 보호해요. (트럭 위에 실린 지게차)", "Alex Blokha", "CC BY-SA 4.0", CMN + "Hyser_forklift_on_truck._Dnipro.jpg")]);
+add("nets", [PH("nets", "건물 외벽을 덮은 초록색 방호망과, 바깥으로 내민 그물 구조물이 보여요. 물건·자재가 아래로 떨어지는 것을 막아요.", "Marek Ślusarczyk (Tupungato)", "CC BY 3.0", CMN + "11_Scaffolding_safety_plastic_net_-_polyethylene_material_nets_at_construction_site_in_Makati_Manila.jpg")]);
+add("boiler", [PH("valve", "스프링식 안전밸브(압력방출장치) 실물. 압력이 설정값을 넘으면 스프링이 밀려 올라가며 증기를 내보내요.", "K. Krallis, SV1XV", "CC BY-SA 3.0", CMN + "Safety_valve-02.jpg")]);
+FIGURES.push(
+  { id: "rcd", name: "누전차단기(감전방지)", keys: ["누전차단기"], svg: "",
+    points: ["전기가 새면(누전) 사람이 감전되기 전에 회로를 자동으로 끊는 장치예요.", "일반 장소 감전방지용: 정격감도전류 30mA 이하, 동작시간 0.03초 이내.", "시험 버튼을 눌러 주기적으로 동작을 확인해요."],
+    photos: [PH("rcd", "분전반 안에 들어가는 누전차단기(RCD). 표면의 '0,03'은 감도전류 0.03A(=30mA)를 뜻해요.", "Diermaier", "CC0", CMN + "Residual_current_device_(RCD).jpg")] },
+  { id: "conveyor", name: "컨베이어", keys: ["컨베이어"], svg: "",
+    points: ["벨트로 물건을 옮기는 장치예요. 끼임·낙하·역주행 사고가 나기 쉬워요.", "비상정지장치, 역주행(역전) 방지장치, 이탈 등의 방지장치, 낙하물 방지 덮개·울이 필요해요.", "사람이 올라타서는 안 돼요."],
+    photos: [PH("conveyor", "공장에서 쓰는 벨트 컨베이어. 양끝의 둥근 롤러 부분이 끼임 위험 부위예요.", "RICHI Manufacture", "CC BY 4.0", CMN + "Horizontal_Belt_Conveyor.jpg")] },
+  { id: "grinder", name: "연삭기(탁상용)", keys: ["연삭기", "연삭숫돌", "탁상용"], svg: "",
+    points: ["연삭숫돌이 터져 파편이 날아오는 사고를 막으려고 숫돌에 덮개를 씌워요. 사진에서 숫돌을 감싼 검은 덮개가 그거예요.", "작업 시작 전 1분 이상, 숫돌 교체 후 3분 이상 시운전해요.", "받침대(워크레스트)와 숫돌 사이는 3mm 이하로 맞춰요."],
+    photos: [PH("grinder", "양쪽에 숫돌이 달린 탁상용 연삭기. 왼쪽 숫돌의 검은 덮개, 오른쪽의 투명한 눈 보호판이 보여요.", "Артём В.", "CC BY-SA 4.0", CMN + "Bench_Grinder.jpg")] }
+);

@@ -78,6 +78,7 @@ th:first-child,td:first-child{text-align:left}
 .fig svg .m{fill:var(--muted);font-size:10px}
 .fig ul{margin:0 0 0 1.1em;padding:0;font-size:13px}
 .figbox{display:grid;gap:10px;margin-top:10px}
+.ph{margin:0}.ph img{width:100%;height:auto;max-height:340px;object-fit:cover;border-radius:8px;display:block}.ph figcaption{font-size:12px;margin-top:4px;line-height:1.5}.ph a{color:inherit}
 </style>
 
 </head>
@@ -382,7 +383,9 @@ function subjectReport() {
 }
 // ---- 그림: 문제·보기·해설에 키워드가 있으면 관련 도식을 해설 아래에 붙임 ----
 function figHtml(f) {
-  return '<div class="fig"><h4>' + esc(f.name) + '</h4>' + f.svg + '<ul>' + f.points.map(p => '<li>' + esc(p) + '</li>').join("") + '</ul></div>';
+  const photos = (f.photos || []).map(p => '<figure class="ph"><img src="' + esc(p.src) + '" loading="lazy" alt="' + esc(f.name) + '"><figcaption>' + esc(p.cap) +
+    ' <span class="note">사진: <a href="' + esc(p.url) + '" target="_blank" rel="noopener">' + esc(p.who) + '</a>, ' + esc(p.lic) + ' (Wikimedia Commons)</span></figcaption></figure>').join("");
+  return '<div class="fig"><h4>' + esc(f.name) + '</h4>' + (f.svg || "") + photos + '<ul>' + f.points.map(p => '<li>' + esc(p) + '</li>').join("") + '</ul></div>';
 }
 function figBox(text) {
   if (typeof FIGURES === "undefined") return "";
@@ -391,7 +394,7 @@ function figBox(text) {
 }
 function gallery() {
   if (typeof FIGURES === "undefined") return '<section class="card"><div class="q">그림</div><div class="note">그림 파일을 불러오지 못했어요.</div></section>';
-  return '<section class="card"><div class="q">그림 사전</div><div class="note">직접 그린 설명용 도식이에요(실물 사진이 아니라 구조를 이해하기 위한 그림). 문제를 풀면 관련 그림이 해설 아래에 자동으로 붙어요.</div><div class="figbox">' + FIGURES.map(figHtml).join("") + '</div></section>';
+  return '<section class="card"><div class="q">그림 사전</div><div class="note">직접 그린 구조 도식과 실물 사진(위키미디어 커먼즈, 출처 표기)이에요. 문제를 풀면 관련 그림이 해설 아래에 자동으로 붙어요.</div><div class="figbox">' + FIGURES.map(figHtml).join("") + '</div></section>';
 }
 function stats() {
   const rep = subjectReport();
