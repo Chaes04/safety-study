@@ -335,7 +335,7 @@ function render() {
       const pick = Number(b.dataset.i), right = pick === it.a;
       v.querySelectorAll(".opt").forEach(x => { x.disabled = true; const i = Number(x.dataset.i); if (i === it.a) x.classList.add("right"); else if (i === pick) x.classList.add("wrong"); });
       record(it.id, right); sessionDone++; if (right) sessionRight++;
-      $("after").innerHTML = '<div class="exp">' + (right ? "✔ 정답! " : "✘ 정답은 " + "①②③④"[it.a] + ". ") + esc(it.e) + '</div>' + figBox(it.q + " " + it.o.join(" ") + " " + (it.e || "")) + '<div class="row" style="margin-top:10px"><button class="btn" id="next">다음 문제</button></div>';
+      $("after").innerHTML = '<div class="exp">' + (right ? "✔ 정답! " : "✘ 정답은 " + "①②③④"[it.a] + ". ") + esc(it.e) + (it.src && it.src !== "개념" ? '<div class="note" style="margin-top:4px">' + esc(it.src) + ' · 해설은 AI가 정리한 요약이라 틀린 곳이 있을 수 있어요.</div>' : "") + '</div>' + figBox(it.q + " " + it.o.join(" ") + " " + (it.e || "")) + '<div class="row" style="margin-top:10px"><button class="btn" id="next">다음 문제</button></div>';
       $("next").onclick = () => { qi++; answered = false; render(); };
     });
   } else if (tab === "card") {
