@@ -286,9 +286,11 @@ function bindFlag(it) {
   const b = $("flag"); if (!b) return;
   b.onclick = () => {
     state.flags = state.flags || {};
+    let on = false;
     if (state.flags[it.id]) { delete state.flags[it.id]; b.textContent = "🚩 해설 이상해요"; }
-    else { state.flags[it.id] = { d: today(), t: ($("fnote").value || "").trim().slice(0, 120) }; b.textContent = "🚩 신고함 · 취소"; }
+    else { state.flags[it.id] = { d: today(), t: ($("fnote").value || "").trim().slice(0, 120) }; b.textContent = "🚩 신고함 · 취소"; on = true; }
     queueSave();
+    if (window.onFlag) window.onFlag({ op: on ? "add" : "del", id: it.id, s: it.s + 1, q: String(it.q).slice(0, 80), n: on ? state.flags[it.id].t : "", e: String(it.e || (it.a && it.a.join ? it.a.join(" / ") : "") || it.ans || "").slice(0, 300) });
   };
 }
 function flagText() {
@@ -486,7 +488,11 @@ function bindStats() {
     try { await navigator.clipboard.writeText(t); $("flagMsg").textContent = "복사했어요. 클로드 대화창에 붙여 넣으세요. 고친 뒤에 '목록 비우기'를 눌러 주세요."; }
     catch (e) { $("flagMsg").innerHTML = '<pre style="white-space:pre-wrap;user-select:all">' + esc(t) + '</pre>'; }
   };
-  $("clearFlags").onclick = () => { if (confirm("신고 목록을 비울까요?")) { state.flags = {}; queueSave(); render(); } };
+  let armed = false;
+  $("clearFlags").onclick = () => {
+    if (!armed) { armed = true; $("clearFlags").textContent = "한 번 더 누르면 비워요"; setTimeout(() => { armed = false; const b = $("clearFlags"); if (b) b.textContent = "목록 비우기"; }, 4000); return; }
+    state.flags = {}; queueSave(); if (window.onFlag) window.onFlag({ op: "clear" }); render();
+  };
   $("copyRep").onclick = async () => {
     const t = reportText();
     try { await navigator.clipboard.writeText(t); $("copyMsg").textContent = "복사했어요. 클로드 대화창에 붙여 넣으세요."; }
