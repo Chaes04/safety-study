@@ -276,6 +276,30 @@ function record(id, right) {
   const t = today(); state.days[t] = (state.days[t] || 0) + 1;
   queueSave();
 }
+// ---- 해설 신고: 풀다가 해설이 부실하거나 엉뚱하면 표시해 두고, 기록 탭에서 모아 클로드에게 붙여 넣음 ----
+function flagRow(it) {
+  const f = state.flags && state.flags[it.id];
+  return '<div class="row" style="margin-top:10px;align-items:center"><input id="fnote" value="' + esc(f ? f.t : "") + '" maxlength="120" placeholder="어디가 이상한지 한 줄 (비워도 돼요)" style="flex:1;min-width:0;font:13px var(--body);border:1px solid var(--line);border-radius:8px;padding:8px;background:var(--bg);color:var(--ink)">' +
+    '<button class="btn ghost" id="flag">' + (f ? "🚩 신고함 · 취소" : "🚩 해설 이상해요") + '</button></div>';
+}
+function bindFlag(it) {
+  const b = $("flag"); if (!b) return;
+  b.onclick = () => {
+    state.flags = state.flags || {};
+    if (state.flags[it.id]) { delete state.flags[it.id]; b.textContent = "🚩 해설 이상해요"; }
+    else { state.flags[it.id] = { d: today(), t: ($("fnote").value || "").trim().slice(0, 120) }; b.textContent = "🚩 신고함 · 취소"; }
+    queueSave();
+  };
+}
+function flagText() {
+  const all = allItems(), ids = Object.keys(state.flags || {});
+  const lines = ["[산안기 해설 점검 요청 " + today() + "]", "아래 문제들의 해설이 부실하거나 문제와 맞지 않는지 원문·현행 법령과 대조해서 분석하고 고쳐 주세요."];
+  ids.forEach(id => {
+    const x = all.find(y => y.id === id), f = state.flags[id];
+    lines.push("- " + id + (x ? " (" + (x.s + 1) + "과목 " + x.k + ") " + x.q.slice(0, 70) : "") + (f.t ? " ← " + f.t : ""));
+  });
+  return lines.join("\n");
+}
 function queueSave() {
   try { localStorage.setItem("sanangi", JSON.stringify(state)); } catch (e) {}
   if (!saveDoc) return;
@@ -341,17 +365,19 @@ function render() {
       const pick = Number(b.dataset.i), right = pick === it.a;
       v.querySelectorAll(".opt").forEach(x => { x.disabled = true; const i = Number(x.dataset.i); if (i === it.a) x.classList.add("right"); else if (i === pick) x.classList.add("wrong"); });
       record(it.id, right); sessionDone++; if (right) sessionRight++;
-      $("after").innerHTML = '<div class="exp">' + (right ? "✔ 정답! " : "✘ 정답은 " + "①②③④"[it.a] + ". ") + esc(it.e) + (it.src && it.src !== "개념" ? '<div class="note" style="margin-top:4px">' + esc(it.src) + ' · 해설은 AI가 정리한 요약이라 틀린 곳이 있을 수 있어요.</div>' : "") + '</div>' + figBox(it.q + " " + it.o.join(" ") + " " + (it.e || "")) + '<div class="row" style="margin-top:10px"><button class="btn" id="next">다음 문제</button></div>';
+      $("after").innerHTML = '<div class="exp">' + (right ? "✔ 정답! " : "✘ 정답은 " + "①②③④"[it.a] + ". ") + esc(it.e) + (it.src && it.src !== "개념" ? '<div class="note" style="margin-top:4px">' + esc(it.src) + ' · 해설은 AI가 정리한 요약이라 틀린 곳이 있을 수 있어요.</div>' : "") + '</div>' + figBox(it.q + " " + it.o.join(" ") + " " + (it.e || "")) + '<div class="row" style="margin-top:10px"><button class="btn" id="next">다음 문제</button></div>' + flagRow(it);
       $("next").onclick = () => { qi++; answered = false; render(); };
+      bindFlag(it);
     });
   } else if (tab === "card") {
     v.innerHTML = '<section class="card">' + header(it, queue.length) + '<div class="q">' + esc(it.q) + '</div>' +
       '<div id="after"><button class="btn ghost" id="flip">답 보기</button></div><p class="note">먼저 머릿속으로(또는 종이에) 답을 써 본 뒤 눌러 보세요.</p></section>';
     $("flip").onclick = () => {
       $("after").innerHTML = '<ol class="answer">' + it.a.map(x => '<li>' + esc(x) + '</li>').join("") + '</ol>' + figBox(it.q + " " + it.a.join(" ")) +
-        '<div class="row" style="margin-top:10px"><button class="btn bad" id="no">몰랐다</button><button class="btn ok" id="yes">알았다</button></div>';
+        '<div class="row" style="margin-top:10px"><button class="btn bad" id="no">몰랐다</button><button class="btn ok" id="yes">알았다</button></div>' + flagRow(it);
       $("yes").onclick = () => { record(it.id, true); sessionDone++; sessionRight++; qi++; render(); };
       $("no").onclick = () => { record(it.id, false); sessionDone++; qi++; render(); };
+      bindFlag(it);
     };
   } else {
     let shown = 0;
@@ -361,9 +387,10 @@ function render() {
       if (shown < it.steps.length) { $("steps").insertAdjacentHTML("beforeend", '<div class="step">' + esc(it.steps[shown]) + '</div>'); shown++; }
       if (shown >= it.steps.length) {
         $("step").remove();
-        $("after").innerHTML = '<div class="exp">답: <b>' + esc(it.ans) + '</b></div>' + figBox(it.q + " " + it.steps.join(" ")) + '<div class="row" style="margin-top:10px"><button class="btn bad" id="no">못 풀었다</button><button class="btn ok" id="yes">풀었다</button></div>';
+        $("after").innerHTML = '<div class="exp">답: <b>' + esc(it.ans) + '</b></div>' + figBox(it.q + " " + it.steps.join(" ")) + '<div class="row" style="margin-top:10px"><button class="btn bad" id="no">못 풀었다</button><button class="btn ok" id="yes">풀었다</button></div>' + flagRow(it);
         $("yes").onclick = () => { record(it.id, true); sessionDone++; sessionRight++; qi++; render(); };
         $("no").onclick = () => { record(it.id, false); sessionDone++; qi++; render(); };
+        bindFlag(it);
       }
     };
   }
@@ -417,6 +444,10 @@ function stats() {
     '<div class="note">필기 합격 기준: 과목마다 40점 이상, 평균 60점 이상.</div></section>' +
     '<section class="card"><div class="q">자주 틀리는 문제 (' + weakAll.length + '개)</div>' + weakList +
     '<div class="row"><button class="btn" id="weakGo"' + (weakAll.length ? '' : ' disabled') + '>약점만 집중해서 풀기</button></div></section>' +
+    '<section class="card"><div class="q">해설 신고 (' + Object.keys(state.flags || {}).length + '건)</div>' +
+    '<div class="note">문제를 풀다가 해설이 부실하거나 엉뚱할 때 "🚩 해설 이상해요"를 눌러 두면 여기 모여요. 아래 버튼으로 복사해서 클로드에게 붙여 넣으면 분석해서 고쳐 줘요.</div>' +
+    (Object.keys(state.flags || {}).length ? '<ul class="answer">' + Object.keys(state.flags).map(id => { const x = allItems().find(y => y.id === id); return '<li>' + esc(x ? x.q.slice(0, 50) : id) + (state.flags[id].t ? ' <span class="note">← ' + esc(state.flags[id].t) + '</span>' : '') + '</li>'; }).join("") + '</ul>' : '') +
+    '<div class="row"><button class="btn ghost" id="copyFlags"' + (Object.keys(state.flags || {}).length ? '' : ' disabled') + '>신고 목록 복사</button><button class="btn ghost" id="clearFlags"' + (Object.keys(state.flags || {}).length ? '' : ' disabled') + '>목록 비우기</button></div><div class="note" id="flagMsg"></div></section>' +
     '<section class="card"><div class="q">부족한 부분 보완 요청</div>' +
     '<div class="note">아래 버튼으로 내 기록 요약을 복사해서 클로드에게 붙여 넣으면, 약한 과목·유형 위주로 문제를 더 만들어 드려요.</div>' +
     '<div class="row"><button class="btn ghost" id="copyRep">내 기록 요약 복사</button></div><div class="note" id="copyMsg"></div></section>' +
@@ -450,6 +481,12 @@ function bindStats() {
   };
   const g = $("weakGo");
   if (g) g.onclick = () => { weakOnly = true; tab = "mc"; for (const [k, id] of [["mc", "t-mc"], ["card", "t-card"], ["calc", "t-calc"], ["fig", "t-fig"], ["stat", "t-stat"]]) $(id).setAttribute("aria-selected", k === "mc"); $("subjects").hidden = false; subj = -1; renderSubjects(); start(); };
+  $("copyFlags").onclick = async () => {
+    const t = flagText();
+    try { await navigator.clipboard.writeText(t); $("flagMsg").textContent = "복사했어요. 클로드 대화창에 붙여 넣으세요. 고친 뒤에 '목록 비우기'를 눌러 주세요."; }
+    catch (e) { $("flagMsg").innerHTML = '<pre style="white-space:pre-wrap;user-select:all">' + esc(t) + '</pre>'; }
+  };
+  $("clearFlags").onclick = () => { if (confirm("신고 목록을 비울까요?")) { state.flags = {}; queueSave(); render(); } };
   $("copyRep").onclick = async () => {
     const t = reportText();
     try { await navigator.clipboard.writeText(t); $("copyMsg").textContent = "복사했어요. 클로드 대화창에 붙여 넣으세요."; }
@@ -472,7 +509,7 @@ renderSubjects(); start();
     saveDoc = db.doc("data/users/" + uid + "/progress");
     const snap = await saveDoc.get();
     const remote = snap.exists ? snap.data() : null;
-    if (remote && remote.q && Object.keys(remote.q).length >= Object.keys(state.q).length) state = JSON.parse(JSON.stringify(remote));
+    if (remote && remote.q && Object.keys(remote.q).length >= Object.keys(state.q).length) { const lf = state.flags || {}; state = JSON.parse(JSON.stringify(remote)); state.flags = { ...lf, ...(state.flags || {}) }; if (Object.keys(lf).length) queueSave(); }
     else if (Object.keys(state.q).length) queueSave();
     $("status").textContent = "산업안전기사 필기·실기 · 기록은 어느 기기에서든 이어져요";
     renderSubjects(); start();
