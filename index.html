@@ -269,6 +269,7 @@ const addDays = n => { const d = new Date(); d.setDate(d.getDate() + n); d.setMi
 function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
 
 function record(id, right) {
+  if (id === openFirst) openFirst = "";
   const r = state.q[id] || { b: 0, n: "", c: 0, w: 0 };
   if (right) { r.c++; r.b = Math.min(r.b + 1, GAPS.length - 1); r.n = addDays(GAPS[r.b]); }
   else { r.w++; r.b = 0; r.n = addDays(1); }
@@ -331,9 +332,18 @@ function setTab(name) {
   $("subjects").hidden = name === "stat" || name === "fig";
   start();
 }
+// 알림에서 눌러 들어오면(?q=문제번호) 그 문제를 맨 앞에 놓음. 한 번 풀면 해제
+let openFirst = (typeof window !== "undefined" && window.OPEN_ID) || "";
 function start() {
   qi = 0; answered = false; sessionRight = 0; sessionDone = 0;
   queue = tab === "mc" ? buildQueue(MC) : tab === "card" ? buildQueue(CARDS) : tab === "calc" ? buildQueue(CALC) : [];
+  if (openFirst) {
+    const hit = [["mc", MC], ["card", CARDS], ["calc", CALC]].map(([k, list]) => ({ k, x: list.find(y => y.id === openFirst) })).find(h => h.x);
+    if (hit) {
+      if (tab !== hit.k) { tab = hit.k; for (const [k, id] of [["mc", "t-mc"], ["card", "t-card"], ["calc", "t-calc"], ["fig", "t-fig"], ["stat", "t-stat"]]) $(id).setAttribute("aria-selected", k === tab); $("subjects").hidden = false; }
+      queue = [hit.x, ...(tab === "mc" ? buildQueue(MC) : tab === "card" ? buildQueue(CARDS) : buildQueue(CALC)).filter(y => y.id !== hit.x.id)];
+    } else openFirst = "";
+  }
   render();
 }
 function renderSubjects() {
