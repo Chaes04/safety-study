@@ -310,7 +310,7 @@ function queueSave() {
   saveTimer = setTimeout(() => { saving = saving.then(() => saveDoc.set(JSON.parse(JSON.stringify(state)))).catch(() => { $("status").textContent = "기록 저장에 실패했어요. 이 기기에만 남아 있어요."; }); }, 800);
 }
 
-// ---- 오늘 풀 문제: 복습 날짜가 된 문제 → 안 푼 문제 → 정답률 낮은 문제, 최대 15개 ----
+// ---- 오늘 풀 문제: 안 푼 문제 우선 + 복습·오답(복습 날짜 된 것, 정답률 낮은 순 최대 5개)을 2문제마다 하나씩 섞음, 최대 15개 ----
 let subj = -1, tab = "mc", queue = [], qi = 0, answered = false, sessionRight = 0, sessionDone = 0, weakOnly = false;
 function pool(list) { return list.filter(x => subj < 0 || x.s === subj); }
 function isWeak(x) { const r = state.q[x.id]; return !!r && r.w > 0 && r.c / (r.c + r.w) < 0.7; }
@@ -321,7 +321,14 @@ function buildQueue(list) {
   const fresh = items.filter(x => !state.q[x.id]);
   const rest = items.filter(x => state.q[x.id] && !(state.q[x.id].n <= t))
     .sort((a, b) => rate(a.id) - rate(b.id));
-  return [...shuffle(due), ...shuffle(fresh), ...rest].slice(0, 15);
+  // 새 문제 우선, 복습·오답은 최대 5개를 새 문제 2개마다 하나씩 끼워 넣음 (새 문제가 모자라면 복습으로 채움)
+  const dueSorted = shuffle(due).sort((a, b) => rate(a.id) - rate(b.id)).slice(0, 5);
+  const fr = shuffle(fresh), out = [], rev = dueSorted.slice(), left = due.filter(x => !dueSorted.includes(x));
+  while (out.length < 15 && (fr.length || rev.length)) {
+    for (let k = 0; k < 2 && fr.length && out.length < 15; k++) out.push(fr.shift());
+    if (rev.length && out.length < 15) out.push(rev.shift());
+  }
+  return [...out, ...shuffle(left), ...rest].slice(0, 15);
 }
 function rate(id) { const r = state.q[id]; return r && (r.c + r.w) ? r.c / (r.c + r.w) : 0.5; }
 function shuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
