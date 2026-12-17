@@ -378,13 +378,15 @@ function render() {
   if (tab === "mc") {
     v.innerHTML = '<section class="card">' + header(it, queue.length) + '<div class="q">' + esc(it.q) + '</div>' + (it.im || []).map(qImg).join("") + '<div class="opts">' +
       it.o.map((t, i) => '<button class="opt" data-i="' + i + '"><b>' + "①②③④"[i] + '</b><span>' + optHtml(it, i) + '</span></button>').join("") +
-      '</div><div id="after"></div></section>';
-    v.querySelectorAll(".opt").forEach(b => b.onclick = () => {
+      '</div><div id="after"><div class="row" style="margin-top:10px"><button class="btn ghost" id="idk">🤔 아예 모르겠어요 (자세한 해설)</button></div></div></section>';
+    v.querySelectorAll(".opt, #idk").forEach(b => b.onclick = () => {
       if (answered) return; answered = true;
-      const pick = Number(b.dataset.i), right = pick === it.a;
+      const idk = b.id === "idk", pick = idk ? -1 : Number(b.dataset.i), right = pick === it.a;
       v.querySelectorAll(".opt").forEach(x => { x.disabled = true; const i = Number(x.dataset.i); if (i === it.a) x.classList.add("right"); else if (i === pick) x.classList.add("wrong"); });
       record(it.id, right); sessionDone++; if (right) sessionRight++;
-      $("after").innerHTML = '<div class="exp">' + (right ? "✔ 정답! " : "✘ 정답은 " + "①②③④"[it.a] + ". ") + esc(it.e) + (it.src && it.src !== "개념" ? '<div class="note" style="margin-top:4px">' + esc(it.src) + ' · 해설은 AI가 정리한 요약이라 틀린 곳이 있을 수 있어요.</div>' : "") + '</div>' + figBox(it.q + " " + it.o.join(" ") + " " + (it.e || "")) + '<div class="row" style="margin-top:10px"><button class="btn" id="next">다음 문제</button></div>' + flagRow(it);
+      if (idk && !it.d && window.onFlag) window.onFlag({ op: "add", id: it.id, s: it.s + 1, q: String(it.q).slice(0, 80), n: "[상세요청] 아예 모르겠어요", e: String(it.e || "").slice(0, 300) });
+      const detail = idk || !right ? (it.d ? '<div class="exp" style="margin-top:8px"><b>📖 자세한 해설</b><br>' + esc(it.d).replace(/\n/g, "<br>") + '</div>' : (idk ? '<div class="note" style="margin-top:8px">📖 이 문제의 자세한 해설은 아직 준비 중이에요. 요청이 기록됐으니 곧 채워 둘게요. 아래 요약 해설을 먼저 보세요.</div>' : "")) : "";
+      $("after").innerHTML = '<div class="exp">' + (idk ? "🤔 정답은 " + "①②③④"[it.a] + " " + esc(it.o[it.a]) + ". " : right ? "✔ 정답! " : "✘ 정답은 " + "①②③④"[it.a] + ". ") + esc(it.e) + (it.src && it.src !== "개념" ? '<div class="note" style="margin-top:4px">' + esc(it.src) + ' · 해설은 AI가 정리한 요약이라 틀린 곳이 있을 수 있어요.</div>' : "") + '</div>' + detail + figBox(it.q + " " + it.o.join(" ") + " " + (it.e || "")) + '<div class="row" style="margin-top:10px"><button class="btn" id="next">다음 문제</button></div>' + flagRow(it);
       $("next").onclick = () => { qi++; answered = false; render(); };
       bindFlag(it);
     });
