@@ -394,7 +394,7 @@ function render() {
     v.innerHTML = '<section class="card">' + header(it, queue.length) + '<div class="q">' + esc(it.q) + '</div>' +
       '<div id="after"><button class="btn ghost" id="flip">답 보기</button></div><p class="note">먼저 머릿속으로(또는 종이에) 답을 써 본 뒤 눌러 보세요.</p></section>';
     $("flip").onclick = () => {
-      $("after").innerHTML = '<ol class="answer">' + it.a.map(x => '<li>' + esc(x) + '</li>').join("") + '</ol>' + (it.src ? '<div class="note" style="margin-top:4px">' + esc(it.src) + '</div>' : '') + figBox(it.q + " " + it.a.join(" ")) +
+      $("after").innerHTML = '<ol class="answer">' + it.a.map(x => '<li>' + esc(x) + '</li>').join("") + '</ol>' + (it.e ? '<div class="exp" style="margin-top:6px">' + esc(it.e) + '</div>' : '') + (it.src ? '<div class="note" style="margin-top:4px">' + esc(it.src) + '</div>' : '') + figBox(it.q + " " + it.a.join(" ")) +
         '<div class="row" style="margin-top:10px"><button class="btn bad" id="no">몰랐다</button><button class="btn ok" id="yes">알았다</button></div>' + flagRow(it);
       $("yes").onclick = () => { record(it.id, true); sessionDone++; sessionRight++; qi++; render(); };
       $("no").onclick = () => { record(it.id, false); sessionDone++; qi++; render(); };
