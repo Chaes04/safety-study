@@ -6,7 +6,7 @@ const C = (c, x, y, r) => `<circle class="${c}" cx="${x}" cy="${y}" r="${r}"/>`;
 const T = (x, y, s, a, c) => `<text x="${x}" y="${y}"${a ? ` text-anchor="${a}"` : ""}${c ? ` class="${c}"` : ""}>${s}</text>`;
 const P = (c, pts) => `<polygon class="${c}" points="${pts}"/>`;
 const PA = (c, d) => `<path class="${c}" d="${d}"/>`;
-const M = (n, x, y) => C("a", x, y, 8) + T(x, y + 4, n, "middle");
+const M = (n, x, y) => C("a", x, y, 9) + T(x, y + 4, n, "middle", "mk");
 const LEG = (y, items) => items.map((s, i) => M(i + 1, 14, y + i * 20) + T(30, y + i * 20 + 4, s)).join("");
 const SV = (h, body) => `<svg viewBox="0 0 360 ${h}" role="img">${body}</svg>`;
 

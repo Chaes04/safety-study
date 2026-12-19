@@ -75,6 +75,8 @@ th:first-child,td:first-child{text-align:left}
 .fig svg .g{fill:var(--ok);stroke:var(--ink);stroke-width:1}
 .fig svg .r{fill:var(--bad);stroke:var(--ink);stroke-width:1}
 .fig svg text{fill:var(--ink);font:11px var(--body)}
+.fig svg text{paint-order:stroke;stroke:var(--bg);stroke-width:3px;stroke-linejoin:round}
+.fig svg text.mk{fill:var(--accent-ink);stroke:none;font:700 12px var(--body)}
 .fig svg .m{fill:var(--muted);font-size:10px}
 .fig ul{margin:0 0 0 1.1em;padding:0;font-size:13px}
 .figbox{display:grid;gap:10px;margin-top:10px}
