@@ -82,7 +82,7 @@ th:first-child,td:first-child{text-align:left}
 .figbox{display:grid;gap:10px;margin-top:10px}
 .qi{max-width:100%;height:auto;display:block;background:#fff;border:1px solid var(--line);border-radius:6px;margin:6px 0}
 .opt .qi{margin:2px 0;max-height:150px;width:auto}
-.ph{margin:0}.ph img{width:100%;height:auto;max-height:340px;object-fit:cover;border-radius:8px;display:block}.ph figcaption{font-size:12px;margin-top:4px;line-height:1.5}.ph a{color:inherit}
+.ph{margin:0}.ph img{width:100%;height:auto;border-radius:8px;display:block}.pw{position:relative}.pw.tall{max-width:60%;margin:0 auto}.pm{position:absolute;transform:translate(-50%,-50%);width:22px;height:22px;border-radius:50%;background:var(--accent);color:var(--accent-ink);font:700 13px/22px var(--body);text-align:center;border:2px solid #000;box-shadow:0 0 0 2px #fff}.pl{display:flex;flex-wrap:wrap;gap:2px 14px;margin:6px 0 2px;padding:0;list-style:none;font-size:13px}.pl li{margin:0}.pl b{display:inline-block;min-width:18px;height:18px;line-height:18px;text-align:center;border-radius:50%;background:var(--accent);color:var(--accent-ink);font-size:12px;margin-right:3px}.ph figcaption{font-size:12px;margin-top:4px;line-height:1.5}.ph a{color:inherit}
 </style>
 
 </head>
@@ -439,8 +439,13 @@ function subjectReport() {
 }
 // ---- 그림: 문제·보기·해설에 키워드가 있으면 관련 도식을 해설 아래에 붙임 ----
 function figHtml(f) {
-  const photos = (f.photos || []).map(p => '<figure class="ph"><img src="' + esc(p.src) + '" loading="lazy" alt="' + esc(f.name) + '"><figcaption>' + esc(p.cap) +
-    ' <span class="note">사진: <a href="' + esc(p.url) + '" target="_blank" rel="noopener">' + esc(p.who) + '</a>, ' + esc(p.lic) + ' (Wikimedia Commons)</span></figcaption></figure>').join("");
+  const photos = (f.photos || []).map(p => {
+    const mk = p.marks || [];
+    const badges = mk.map(m => '<span class="pm" style="left:' + m[1] + '%;top:' + m[2] + '%">' + m[0] + '</span>').join("");
+    const legend = mk.length ? '<ol class="pl">' + mk.map(m => '<li value="' + m[0] + '"><b>' + m[0] + '</b> ' + esc(m[3]) + '</li>').join("") + '</ol>' : "";
+    return '<figure class="ph"><div class="pw' + (/crane_hook/.test(p.src) ? ' tall' : '') + '"><img src="' + esc(p.src) + '" loading="lazy" alt="' + esc(f.name) + '">' + badges + '</div>' + legend + '<figcaption>' + esc(p.cap) +
+    ' <span class="note">사진: <a href="' + esc(p.url) + '" target="_blank" rel="noopener">' + esc(p.who) + '</a>, ' + esc(p.lic) + ' (Wikimedia Commons)</span></figcaption></figure>';
+  }).join("");
   return '<div class="fig"><h4>' + esc(f.name) + '</h4>' + (f.svg || "") + photos + '<ul>' + f.points.map(p => '<li>' + esc(p) + '</li>').join("") + '</ul></div>';
 }
 function figBox(text) {
