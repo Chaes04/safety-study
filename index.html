@@ -313,12 +313,19 @@ function queueSave() {
 }
 
 // ---- 오늘 풀 문제: 안 푼 문제 우선 + 복습·오답(복습 날짜 된 것, 정답률 낮은 순 최대 5개)을 2문제마다 하나씩 섞음, 최대 15개 ----
-let subj = -1, tab = "mc", queue = [], qi = 0, answered = false, sessionRight = 0, sessionDone = 0, weakOnly = false;
-function pool(list) { return list.filter(x => subj < 0 || x.s === subj); }
+let subj = -1, tab = "mc", queue = [], qi = 0, answered = false, sessionRight = 0, sessionDone = 0, weakOnly = false, freqOnly = false;
+function cnt(x) { const m = /(\d+)\s*회/.exec(x.src || ""); return m ? +m[1] : 0; }
+function isFreq(x) { return cnt(x) >= (String(x.id)[0] === "j" ? 2 : 3); }
+function pool(list) { return list.filter(x => (subj < 0 || x.s === subj) && (!freqOnly || tab !== "card" || isFreq(x))); }
 function isWeak(x) { const r = state.q[x.id]; return !!r && r.w > 0 && r.c / (r.c + r.w) < 0.7; }
 function buildQueue(list) {
   const t = today(), items = pool(list);
   if (weakOnly) return shuffle(items.filter(isWeak)).slice(0, 15);
+  if (freqOnly && tab === "card") {   // 단골 모아 풀기: 많이 나온 순, 안 푼 것·복습 날짜 된 것 먼저
+    const need = x => !state.q[x.id] || (state.q[x.id].n && state.q[x.id].n <= t);
+    const byCnt = (a, b) => cnt(b) - cnt(a);
+    return [...items.filter(need).sort(byCnt), ...items.filter(x => !need(x)).sort((a, b) => rate(a.id) - rate(b.id))].slice(0, 15);
+  }
   const due = items.filter(x => state.q[x.id] && state.q[x.id].n && state.q[x.id].n <= t);
   const fresh = items.filter(x => !state.q[x.id]);
   const rest = items.filter(x => state.q[x.id] && !(state.q[x.id].n <= t))
@@ -336,9 +343,10 @@ function rate(id) { const r = state.q[id]; return r && (r.c + r.w) ? r.c / (r.c 
 function shuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 
 function setTab(name) {
-  tab = name; weakOnly = false;
+  tab = name; weakOnly = false; if (name !== "card") freqOnly = false;
   for (const [k, id] of [["mc", "t-mc"], ["card", "t-card"], ["calc", "t-calc"], ["fig", "t-fig"], ["stat", "t-stat"]]) $(id).setAttribute("aria-selected", k === name);
   $("subjects").hidden = name === "stat" || name === "fig";
+  renderSubjects();
   start();
 }
 // 알림에서 눌러 들어오면(?q=문제번호) 그 문제를 맨 앞에 놓음. 한 번 풀면 해제
@@ -358,7 +366,9 @@ function start() {
 function renderSubjects() {
   $("subjects").innerHTML = ['<button class="chip" data-s="-1" aria-pressed="' + (subj < 0) + '">전체</button>']
     .concat(SUBJECTS.map((n, i) => '<button class="chip" data-s="' + i + '" aria-pressed="' + (subj === i) + '">' + (i + 1) + '과목 ' + esc(n) + '</button>')).join("");
-  $("subjects").querySelectorAll(".chip").forEach(b => b.onclick = () => { subj = Number(b.dataset.s); weakOnly = false; renderSubjects(); start(); });
+  if (tab === "card" && CARDS.some(isFreq)) $("subjects").innerHTML += '<button class="chip" id="freqChip" aria-pressed="' + freqOnly + '">⭐ 단골만 (' + CARDS.filter(isFreq).length + '장)</button>';
+  $("subjects").querySelectorAll(".chip[data-s]").forEach(b => b.onclick = () => { subj = Number(b.dataset.s); weakOnly = false; renderSubjects(); start(); });
+  const fc = $("freqChip"); if (fc) fc.onclick = () => { freqOnly = !freqOnly; weakOnly = false; renderSubjects(); start(); };
 }
 function header(item, total) {
   const r = state.q[item.id];
