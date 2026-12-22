@@ -486,7 +486,7 @@ function figHtml(f) {
 }
 function figBox(text) {
   if (typeof FIGURES === "undefined") return "";
-  const found = FIGURES.map(f => ({ f, n: f.keys.filter(k => text.includes(k)).length })).filter(x => x.n).sort((a, b) => b.n - a.n).slice(0, 2);
+  const tx = text.replace(/안전대책|안전대처/g, ""); const found = FIGURES.map(f => ({ f, n: f.keys.filter(k => tx.includes(k)).length })).filter(x => x.n).sort((a, b) => b.n - a.n).slice(0, 2);
   return found.length ? '<div class="figbox">' + found.map(x => figHtml(x.f)).join("") + '</div>' : "";
 }
 function gallery() {
