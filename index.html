@@ -218,6 +218,9 @@ const CALC = [
  {id:"k17",s:4,q:"공기 중 산소 21%인 방호구역에 이산화탄소를 방출해 산소를 15%로 낮추려면 CO₂ 농도는 몇 %여야 하는가?",steps:["CO₂ 농도 = (21 − 목표 O₂) ÷ 21 × 100","= (21 − 15) ÷ 21 × 100 = 6 ÷ 21 × 100"],ans:"약 28.6%"},
  {id:"k18",s:5,q:"깊이 4m의 경암 굴착면에서 기울기 1 : 0.5로 판다면 수평으로 몇 m를 벌려야 하는가?",steps:["기울기 1 : 0.5 → 수직 1에 수평 0.5","수평거리 = 4 × 0.5 = 2"],ans:"2m"}
 ];
+// 계산문제 중 '챙길 것'(단순 공식·거의 매 회 출제)과 '버릴 것'(소음 노출지수·Murrell 휴식·CO2 농도 등 복잡·드문 것) 구분 — 사용자 전략 2026-12-24
+const CORE_OFF = ["k11", "k12", "k17"];
+CALC.forEach(x => { x.core = !CORE_OFF.includes(x.id); });
 
 // ---- 가져온 기출: 이 기기(localStorage)에만 저장, 공개 페이지에는 없음 ----
 function loadImported() {
@@ -341,8 +344,8 @@ function queueSave() {
 // ---- 오늘 풀 문제: 안 푼 문제 우선 + 복습·오답(복습 날짜 된 것, 정답률 낮은 순 최대 5개)을 2문제마다 하나씩 섞음, 최대 15개 ----
 let subj = -1, tab = "mc", queue = [], qi = 0, answered = false, sessionRight = 0, sessionDone = 0, weakOnly = false, freqOnly = false;
 function cnt(x) { const m = /(\d+)\s*회/.exec(x.src || ""); return m ? +m[1] : 0; }
-function isFreq(x) { return cnt(x) >= (String(x.id)[0] === "j" ? 2 : 3); }
-function pool(list) { return list.filter(x => (subj < 0 || x.s === subj) && (!freqOnly || tab !== "card" || isFreq(x))); }
+function isFreq(x) { if (x.core !== undefined) return x.core; return cnt(x) >= (String(x.id)[0] === "j" ? 2 : 3); }
+function pool(list) { return list.filter(x => (subj < 0 || x.s === subj) && (!freqOnly || (tab !== "card" && tab !== "calc") || isFreq(x))); }
 function isWeak(x) { const r = state.q[x.id]; return !!r && r.w > 0 && r.c / (r.c + r.w) < 0.7; }
 function buildQueue(list) {
   const t = today(), items = pool(list);
@@ -369,7 +372,7 @@ function rate(id) { const r = state.q[id]; return r && (r.c + r.w) ? r.c / (r.c 
 function shuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 
 function setTab(name) {
-  tab = name; weakOnly = false; if (name !== "card") freqOnly = false;
+  tab = name; weakOnly = false; freqOnly = false;
   for (const [k, id] of [["mc", "t-mc"], ["card", "t-card"], ["calc", "t-calc"], ["fig", "t-fig"], ["stat", "t-stat"]]) $(id).setAttribute("aria-selected", k === name);
   $("subjects").hidden = name === "stat" || name === "fig";
   renderSubjects();
@@ -392,7 +395,8 @@ function start() {
 function renderSubjects() {
   $("subjects").innerHTML = ['<button class="chip" data-s="-1" aria-pressed="' + (subj < 0) + '">전체</button>']
     .concat(SUBJECTS.map((n, i) => '<button class="chip" data-s="' + i + '" aria-pressed="' + (subj === i) + '">' + (i + 1) + '과목 ' + esc(n) + '</button>')).join("");
-  if (tab === "card" && CARDS.some(isFreq)) $("subjects").innerHTML += '<button class="chip" id="freqChip" aria-pressed="' + freqOnly + '">⭐ 단골만 (' + CARDS.filter(isFreq).length + '장)</button>';
+  const fl = tab === "card" ? CARDS : tab === "calc" ? CALC : [];
+  if (fl.some(isFreq)) $("subjects").innerHTML += '<button class="chip" id="freqChip" aria-pressed="' + freqOnly + '">⭐ ' + (tab === "calc" ? "챙길 것만 (" : "단골만 (") + fl.filter(isFreq).length + '장)</button>';
   $("subjects").querySelectorAll(".chip[data-s]").forEach(b => b.onclick = () => { subj = Number(b.dataset.s); weakOnly = false; renderSubjects(); start(); });
   const fc = $("freqChip"); if (fc) fc.onclick = () => { freqOnly = !freqOnly; weakOnly = false; renderSubjects(); start(); };
 }
